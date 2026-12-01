@@ -18,6 +18,16 @@ internal static class M1Build
             new SerializedObject(platformer).FindProperty("interfaceFont").objectReferenceValue == null)
             throw new InvalidOperationException("M1 scene controller or interface font is missing.");
 
+        var opening = platformer.GetComponent<M1Opening>();
+        if (opening == null)
+            throw new InvalidOperationException("M1 opening component is missing.");
+        var openingAssets = new SerializedObject(opening);
+        foreach (string property in new[] { "artwork", "font", "startNormal", "startHover", "startPressed", "startDisabled" })
+        {
+            if (openingAssets.FindProperty(property).objectReferenceValue == null)
+                throw new InvalidOperationException("M1 opening asset is missing: " + property);
+        }
+
         int sprites = Resources.LoadAll<Sprite>("M1Art").Length;
         if (sprites != 19)
             throw new InvalidOperationException($"Expected 19 M1 sprites, loaded {sprites}.");

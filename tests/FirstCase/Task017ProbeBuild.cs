@@ -21,9 +21,9 @@ internal static class Task017ProbeBuild
 
         Application.logMessageReceived += (message, _, _) =>
         {
-            if (message.StartsWith("[TASK-018] PASS Editor Play", StringComparison.Ordinal))
+            if (message.StartsWith("[TASK-026] PASS Editor Play", StringComparison.Ordinal))
                 EditorApplication.delayCall += () => EditorApplication.Exit(0);
-            else if (message.StartsWith("[TASK-018] FAIL", StringComparison.Ordinal))
+            else if (message.StartsWith("[TASK-026] FAIL", StringComparison.Ordinal))
                 EditorApplication.delayCall += () => EditorApplication.Exit(1);
         };
     }

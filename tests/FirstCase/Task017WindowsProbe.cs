@@ -65,7 +65,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "(사진만 보면 진짜 이상해 보였는데…)");
         yield return CheckCase("SUCCESS", 1280, 720, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
             "(이분은 직접 해보셔야 믿겠는데…)");
-        Debug.Log("[TASK-018] PASS all v2.4 branches, seven separate thoughts and spoiler-free briefing");
+        Debug.Log("[TASK-026] PASS all v2.4 branches, separate typewritten thoughts and spoiler-free briefing");
         Application.Quit(0);
     }
 
@@ -82,10 +82,21 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         yield return null;
         Screen.SetResolution(width, height, FullScreenMode.Windowed);
         yield return new WaitUntil(() => Screen.width == width && Screen.height == height);
+        if (outcome is "NONE" or "WRONG")
+            yield return Screenshot($"01-title-art-{height}.png");
         Click("Title New Game");
         Click("Title Confirm New");
         yield return FadeComplete();
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
+        if (outcome == "NONE")
+        {
+            var typing = GameObject.Find("Dialogue Text").GetComponent<TMP_Text>();
+            yield return new WaitUntil(() => typing.maxVisibleCharacters > 0);
+            Require(typing.maxVisibleCharacters < typing.textInfo.characterCount,
+                "Dialogue appeared in full instead of typing over multiple frames.");
+            yield return Screenshot("01-typewriter-720.png");
+            Debug.Log("[TASK-026] PASS natural typing, skip and same-frame duplicate protection");
+        }
         yield return AdvanceDialogue(7, outcome == "NONE" ? "01-arrival-thought-720.png" : null,
             (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
 
@@ -108,7 +119,8 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         var player = FindFirstObjectByType<M1Platformer>();
         Require(player != null, "The original M1 controller did not load.");
         Require(FindObjectsByType<Camera>(FindObjectsSortMode.None).Length == 1, "Workshop camera leaked into M1.");
-        Require(EventSystem.current == null, "Workshop mouse input remained enabled in M1.");
+        Require(EventSystem.current != null && EventSystem.current.name == "M1 Opening Input",
+            "M1 opening does not own the active mouse event system.");
         Require(GameObject.Find("QA Thought") == null && GameObject.Find("Dialogue Text") == null,
             "Story dialogue or thoughts are visible inside M1.");
         var run = (M1Run)GetField(player, "run");
@@ -119,9 +131,13 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             yield return CheckM1LifeTransitions(player, run, album);
         else
         {
-            InvokePlayer(player, "StartRun");
+            if (outcome == "WRONG")
+                yield return Screenshot("03-m1-opening-1080.png");
+            Click("M1 Game Start");
             yield return FadeComplete();
         }
+        Require(GameObject.Find("M1 Game Start") == null && EventSystem.current == null,
+            "M1 opening input did not leave after starting the map.");
 
         if (outcome != "NONE")
         {
@@ -194,7 +210,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "The completed checkpoint did not record the result.");
         if (outcome == "SUCCESS")
             yield return Screenshot("04-return-720.png");
-        Debug.Log($"[TASK-018] PASS {outcome} {Screen.width}x{Screen.height}");
+        Debug.Log($"[TASK-026] PASS {outcome} {Screen.width}x{Screen.height}");
     }
 
     private static void ReachFirstRespawn(M1Run run, M1StageView view)
@@ -227,20 +243,45 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
                 GameObject.Find("QA Thought") == null && text.text != expected, "Thought overlaps a spoken line.");
             if (expected != null)
             {
+                yield return CompleteTyping(text);
                 if (screenshot != null && i == thoughts[^1].index)
                     yield return Screenshot(screenshot.Replace("-thought-", "-spoken-"));
                 Click("Continue Dialogue");
+                yield return null;
                 Require(speaker.text == "QA 속마음" && text.text == expected && text.text != spoken &&
                     GameObject.Find("QA Thought") == null, "The separate thought has the wrong text or speaker.");
                 CheckTextLayout(text);
+                yield return CompleteTyping(text);
                 if (screenshot != null && i == thoughts[^1].index)
                     yield return Screenshot(screenshot);
             }
+            else
+            {
+                yield return CompleteTyping(text);
+            }
             Click("Continue Dialogue");
+            yield return null;
         }
 
         yield return FadeComplete();
         Require(GameObject.Find("Continue Dialogue") == null, "The approved final line did not advance.");
+    }
+
+    private static IEnumerator CompleteTyping(TMP_Text text)
+    {
+        if (text.maxVisibleCharacters >= text.textInfo.characterCount)
+            yield break;
+
+        string current = text.text;
+        var speaker = GameObject.Find("Speaker Name").GetComponent<TMP_Text>();
+        string currentSpeaker = speaker.text;
+        Click("Continue Dialogue");
+        Require(text.text == current && text.maxVisibleCharacters == text.textInfo.characterCount,
+            "Clicking while typing skipped the sentence instead of completing it.");
+        Click("Continue Dialogue");
+        Require(text.text == current && speaker.text == currentSpeaker,
+            "A repeated click in the same frame advanced past the completed sentence.");
+        yield return null;
     }
 
     private static WaitUntil FadeComplete() => new WaitUntil(() => !ScreenFade.GetOrCreate().Busy);
@@ -314,7 +355,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     {
         if (condition)
             return;
-        Debug.LogError("[TASK-018] FAIL " + message);
+        Debug.LogError("[TASK-026] FAIL " + message);
         Application.Quit(1);
         throw new InvalidOperationException(message);
     }

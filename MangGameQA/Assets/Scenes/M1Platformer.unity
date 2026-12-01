@@ -133,6 +133,7 @@ GameObject:
   m_Component:
   - component: {fileID: 72110002}
   - component: {fileID: 72110003}
+  - component: {fileID: 72110004}
   m_Layer: 0
   m_Name: M1 Platformer
   m_TagString: Untagged
@@ -170,6 +171,24 @@ MonoBehaviour:
   accelerationBug: 1
   keepPhotosOnRestart: 1
   interfaceFont: {fileID: 12800000, guid: b314196a08e171448bdb633b49944c34, type: 3}
+--- !u!114 &72110004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 72110001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f791ab7ebb34ba397fff1cca3269477, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MangGameQA.Platformer.M1Opening
+  artwork: {fileID: 2800000, guid: ea008cab8ab66b798371df2562e9fbec, type: 3}
+  font: {fileID: 11400000, guid: fd50c55fa0ea0a94db5f8eef1b246b84, type: 2}
+  startNormal: {fileID: 21300000, guid: aa09158588e306fa771af12e276fd6ba, type: 3}
+  startHover: {fileID: 21300000, guid: 063949b1a2f5682c6a3600c535d6b4a2, type: 3}
+  startPressed: {fileID: 21300000, guid: d60953c84c12b85728a874d1a127a17b, type: 3}
+  startDisabled: {fileID: 21300000, guid: 99e58154cb89e9fe0134816b8eec009d, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_Roots:

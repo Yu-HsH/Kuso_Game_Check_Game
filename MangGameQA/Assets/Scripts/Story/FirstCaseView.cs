@@ -10,6 +10,7 @@ namespace MangGameQA.Story
     {
         internal const string InspectionGuide =
             "게임을 플레이하며 이상한 부분이 있는지 살펴보세요. 수상한 장면은 C 키로 찍어두세요.";
+        private const float SecondsPerCharacter = 0.032f;
 
         private static readonly Color Ink = new Color32(53, 37, 54, 255);
         private static readonly Color Paper = new Color32(255, 247, 227, 255);
@@ -22,6 +23,7 @@ namespace MangGameQA.Story
         [SerializeField] private Button buttonPrefab;
         [SerializeField] private Texture2D office;
         [SerializeField] private Texture2D titleArtwork;
+        [SerializeField] private Sprite titleButtonArtwork;
         [SerializeField] private Texture2D chief;
         [SerializeField] private Texture2D inspector;
         [SerializeField] private Texture2D developer;
@@ -44,8 +46,12 @@ namespace MangGameQA.Story
         private TMP_Text saveNotice;
         private TMP_Text done;
         private Button firstAssignment;
+        private int characterCount;
+        private float typingTime;
+        private string dialogueAction;
 
         internal Texture2D TitleArtwork => titleArtwork;
+        internal Sprite TitleButtonArtwork => titleButtonArtwork;
 
         internal RectTransform Initialize(ScreenFade transition, Action advance, Action openFirstAssignment, Action showTitle)
         {
@@ -101,6 +107,7 @@ namespace MangGameQA.Story
             lineText.enableAutoSizing = true;
             lineText.fontSizeMin = 30;
             lineText.fontSizeMax = 36;
+            lineText.richText = true;
             var next = ButtonAt(caption, "Continue Dialogue", 729, 232, 224, 60, advance);
             actionText = next.GetComponentInChildren<TMP_Text>();
             notice = Label(caption, "Load Error", "", 58, 232, 641, 56, 23, false);
@@ -140,7 +147,12 @@ namespace MangGameQA.Story
             lineText.text = showingThought ? line.thought : line.text;
             lineText.color = showingThought ? MutedInk : Ink;
             lineText.fontStyle = showingThought ? FontStyles.Italic : FontStyles.Normal;
-            actionText.text = action;
+            dialogueAction = action;
+            typingTime = 0f;
+            lineText.maxVisibleCharacters = 0;
+            lineText.ForceMeshUpdate();
+            characterCount = lineText.textInfo.characterCount;
+            actionText.text = characterCount > 0 ? "전체 표시" : action;
 
             var (image, crop) = speaker switch
             {
@@ -156,6 +168,30 @@ namespace MangGameQA.Story
             var rect = portrait.rectTransform;
             rect.anchoredPosition = new Vector2((424 - width) / 2, -(495 - height) / 2);
             rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private void Update()
+        {
+            if (lineText == null || !dialogue.gameObject.activeSelf || fade.Busy ||
+                lineText.maxVisibleCharacters >= characterCount)
+                return;
+
+            typingTime += Time.unscaledDeltaTime;
+            int visible = Mathf.Min(Mathf.FloorToInt(typingTime / SecondsPerCharacter), characterCount);
+            if (visible > lineText.maxVisibleCharacters)
+                lineText.maxVisibleCharacters = visible;
+            if (visible == characterCount)
+                actionText.text = dialogueAction;
+        }
+
+        internal bool CompleteTyping()
+        {
+            if (lineText.maxVisibleCharacters >= characterCount)
+                return false;
+
+            lineText.maxVisibleCharacters = characterCount;
+            actionText.text = dialogueAction;
+            return true;
         }
 
         internal void ShowDesk(bool completed)

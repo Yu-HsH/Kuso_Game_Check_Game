@@ -9,7 +9,8 @@ namespace MangGameQA.Story
     internal sealed class FirstCaseTitle
     {
         private static readonly Color Paper = new Color32(255, 247, 227, 255);
-        private static readonly Color Peach = new Color32(249, 196, 169, 255);
+        private const float ButtonWidth = 350f;
+        private const float ButtonHeight = 72f;
         private readonly RectTransform root;
         private readonly RectTransform main;
         private readonly RectTransform confirmation;
@@ -40,27 +41,33 @@ namespace MangGameQA.Story
                 art.texture = view.TitleArtwork;
                 art.raycastTarget = false;
             }
-            var card = FirstCaseView.PaperPanel(root, "Title Paper", 100, 105, 640, 690, Paper);
-            FirstCaseView.Surface(card, "Title Accent", 44, 48, 10, 82, Peach);
-            view.Label(card, "Title Heading", "망겜 검수반", 78, 37, 501, 107, 70, true);
-            main = FirstCaseView.Layer(card, "Title Actions", 42, 165, 552, 468);
-            AddButton(view, main, "Title New Game", "새로하기", 0, SelectNew);
-            continueButton = AddButton(view, main, "Title Continue", "이어하기", 86, Continue);
-            continueStatus = view.Label(main, "Continue Status", "", 4, 155, 544, 58, 25, false);
-            AddButton(view, main, "Title Settings", "설정", 225, ShowSettings);
-            AddButton(view, main, "Title Quit", "종료", 311, Application.Quit);
-            errorText = view.Label(main, "Title Save Error", "", 4, 391, 544, 66, 25, true);
-            errorText.color = new Color32(145, 49, 49, 255);
+            else
+            {
+                FirstCaseView.Surface(root, "Title Menu Board", 1074, 396, 440, 430,
+                    new Color32(40, 26, 67, 255));
+                view.Label(root, "Title Heading", "망겜 검수반", 550, 145, 500, 100, 66, true,
+                    TextAlignmentOptions.Center).color = Paper;
+            }
 
-            confirmation = FirstCaseView.Layer(card, "New Game Confirmation", 42, 170, 552, 430);
-            view.Label(confirmation, "Confirm New Heading", "새로 시작할까요?", 0, 2, 552, 92, 44, true);
-            view.Label(confirmation, "Confirm New Message", "이전 저장이 새 진행으로 바뀝니다.",
-                0, 99, 552, 70, 28, false);
+            // The delivered background masks the original painted menu in this right-hand area.
+            var menu = FirstCaseView.Layer(root, "Title Button Layer", 1116, 410, ButtonWidth, 412);
+            main = FirstCaseView.Layer(menu, "Title Actions", 0, 0, ButtonWidth, 412);
+            AddButton(view, main, "Title New Game", "새로하기", 0, SelectNew);
+            continueButton = AddButton(view, main, "Title Continue", "이어하기", 98, Continue);
+            continueStatus = MenuLabel(view, main, "Continue Status", "", 170, 24, 18);
+            AddButton(view, main, "Title Settings", "설정", 196, ShowSettings);
+            AddButton(view, main, "Title Quit", "종료", 294, Application.Quit);
+            errorText = MenuLabel(view, main, "Title Save Error", "", 370, 39, 17);
+            errorText.color = new Color32(255, 190, 201, 255);
+
+            confirmation = FirstCaseView.Layer(menu, "New Game Confirmation", 0, 0, ButtonWidth, 412);
+            MenuLabel(view, confirmation, "Confirm New Heading", "새로 시작할까요?", 18, 74, 31);
+            MenuLabel(view, confirmation, "Confirm New Message", "이전 저장이 새 진행으로 바뀝니다.", 91, 67, 23);
             AddButton(view, confirmation, "Title Confirm New", "새로 시작", 213, StartNew);
             AddButton(view, confirmation, "Title Cancel New", "취소", 301, () => ShowPanel(main));
 
-            settings = FirstCaseView.Layer(card, "Title Display Settings", 42, 164, 552, 465);
-            view.Label(settings, "Display Settings Heading", "화면 설정", 0, 0, 552, 70, 44, true);
+            settings = FirstCaseView.Layer(menu, "Title Display Settings", 0, 0, ButtonWidth, 412);
+            MenuLabel(view, settings, "Display Settings Heading", "화면 설정", 0, 70, 33);
             modeText = AddButton(view, settings, "Title Display Mode", "", 97, () =>
             {
                 display.ToggleMode();
@@ -152,9 +159,28 @@ namespace MangGameQA.Story
         private static Button AddButton(FirstCaseView view, Transform parent,
             string name, string text, float y, Action click)
         {
-            var button = view.ButtonAt(parent, name, 0, y, 552, 70, click);
-            button.GetComponentInChildren<TMP_Text>().text = text;
+            var button = view.ButtonAt(parent, name, 0, y, ButtonWidth, ButtonHeight, click);
+            if (view.TitleButtonArtwork != null)
+            {
+                button.image.sprite = view.TitleButtonArtwork;
+                button.image.type = Image.Type.Simple;
+            }
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.text = text;
+            label.fontSizeMax = 28;
             return button;
+        }
+
+        private static TMP_Text MenuLabel(FirstCaseView view, Transform parent, string name, string text,
+            float y, float height, float size)
+        {
+            var label = view.Label(parent, name, text, 0, y, ButtonWidth, height, size, false,
+                TextAlignmentOptions.Center);
+            label.color = Paper;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = size - 3f;
+            label.fontSizeMax = size;
+            return label;
         }
     }
 }

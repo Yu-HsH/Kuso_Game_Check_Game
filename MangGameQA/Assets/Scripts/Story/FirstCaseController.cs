@@ -23,6 +23,7 @@ namespace MangGameQA.Story
         private Scene inspectionScene;
         private Stage stage;
         private int lineIndex;
+        private int lastAdvanceFrame = -1;
         private bool showingThought;
         private bool caseFinished;
         private FirstCaseOutcome outcome;
@@ -100,7 +101,12 @@ namespace MangGameQA.Story
 
         private void Advance()
         {
-            if (fade.Busy || (stage != Stage.Arrival && stage != Stage.Briefing && stage != Stage.Reaction))
+            if (fade.Busy || lastAdvanceFrame == Time.frameCount ||
+                (stage != Stage.Arrival && stage != Stage.Briefing && stage != Stage.Reaction))
+                return;
+
+            lastAdvanceFrame = Time.frameCount;
+            if (workshop.CompleteTyping())
                 return;
 
             if (!showingThought && !string.IsNullOrEmpty(lines[lineIndex].thought))

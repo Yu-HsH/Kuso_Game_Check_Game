@@ -19,6 +19,7 @@ namespace MangGameQA.Platformer
         private M1Run run;
         private M1StageView view;
         private M1Hud hud;
+        private M1Opening opening;
         private ScreenFade fade;
         private int direction;
         private bool jumpQueued;
@@ -42,6 +43,8 @@ namespace MangGameQA.Platformer
             hud = new M1Hud(interfaceFont);
             fade = ScreenFade.GetOrCreate();
             fade.UseImmediateMode(true);
+            opening = GetComponent<M1Opening>();
+            opening.Initialize(StartRun);
         }
 
         private void Update()
@@ -201,28 +204,24 @@ namespace MangGameQA.Platformer
             if (run == null)
                 return;
 
-            bool enabled = GUI.enabled;
-            GUI.enabled = enabled && !fade.Busy;
-            try
+            if (started)
             {
-                DrawScreen();
-            }
-            finally
-            {
-                GUI.enabled = enabled;
+                bool enabled = GUI.enabled;
+                GUI.enabled = enabled && !fade.Busy;
+                try
+                {
+                    DrawScreen();
+                }
+                finally
+                {
+                    GUI.enabled = enabled;
+                }
             }
             fade.DrawImmediateShade();
         }
 
         private void DrawScreen()
         {
-            if (!started)
-            {
-                if (hud.DrawTitle())
-                    StartRun();
-                return;
-            }
-
             if (InDeathTransition)
             {
                 hud.DrawLifeLost(run, DeathProgress);
@@ -289,7 +288,17 @@ namespace MangGameQA.Platformer
             });
         }
 
-        private void StartRun() => fade.Run(() => started = true);
+        private void StartRun()
+        {
+            if (started)
+                return;
+
+            fade.Run(() =>
+            {
+                opening.Hide();
+                started = true;
+            });
+        }
 
         private static int Axis()
         {

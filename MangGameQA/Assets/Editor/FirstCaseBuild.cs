@@ -35,6 +35,8 @@ internal static class FirstCaseBuild
         var view = settings.FindProperty("workshopPrefab").objectReferenceValue as FirstCaseView;
         if (script == null || script.name != "STORY-023-v2.4" || view == null || view.GetComponent<Canvas>() == null)
             throw new InvalidOperationException("Approved v2.4 script or workshop Canvas prefab is missing.");
+        if (view.TitleArtwork == null || view.TitleButtonArtwork == null)
+            throw new InvalidOperationException("The delivered title artwork or its button sprite is missing.");
 
         var story = JsonUtility.FromJson<FirstCaseStory>(script.text);
         VerifyDialogue(story.arrival, 7, 2);
@@ -49,7 +51,7 @@ internal static class FirstCaseBuild
             .Append(FirstCaseView.InspectionGuide).ToArray();
         if (briefing.Any(line => spoilers.Any(word => line.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)))
             throw new InvalidOperationException("Pre-inspection copy contains an acceleration clue.");
-        Debug.Log("[TASK-018] Workshop, 28 approved v2.4 dialogue lines, seven QA thoughts and M1 album verified.");
+        Debug.Log("[TASK-026] Workshop, approved title and M1 opening art, 28 dialogue lines, seven thoughts and M1 album verified.");
     }
 
     private static void VerifyDialogue(FirstCaseStory.Line[] lines, int lineCount, int thoughtCount)
@@ -74,6 +76,6 @@ internal static class FirstCaseBuild
             BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException($"First case Windows build failed: {report.summary.result}");
-        Debug.Log($"[TASK-018] Windows first case build succeeded: {path}");
+        Debug.Log($"[TASK-026] Windows first case build succeeded: {path}");
     }
 }

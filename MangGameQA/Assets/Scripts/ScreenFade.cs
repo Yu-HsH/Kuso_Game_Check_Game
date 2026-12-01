@@ -8,7 +8,7 @@ namespace MangGameQA
     // One overlay survives the additive M1 load and its later unload.
     internal sealed class ScreenFade : MonoBehaviour
     {
-        private const float HalfSeconds = 0.13f;
+        private const float HalfSeconds = 0.30f;
         private static ScreenFade current;
         private Image shade;
         private bool useImmediateMode;

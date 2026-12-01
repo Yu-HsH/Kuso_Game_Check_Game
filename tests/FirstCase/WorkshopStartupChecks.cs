@@ -24,6 +24,10 @@ public sealed partial class Task017WindowsProbe
             Screen.width == screen.DesktopSize.x && Screen.height == screen.DesktopSize.y);
         Require(!ContinueIsAvailable(), "Continue is enabled with no save.");
         Require(GameObject.Find("Workshop Header") == null, "Workshop header is visible over the title.");
+        Require(GameObject.Find("Title Artwork")?.GetComponent<RawImage>()?.texture.name ==
+            "Title_Approved_MenuZone_Covered_1920x1080" &&
+            GameObject.Find("Title New Game")?.GetComponent<Button>()?.image.sprite.name ==
+            "UI_MainTitle_ButtonFrame_420x86_RGBA", "Delivered title art or its real button frame is not connected.");
         yield return Screenshot("01-title-default.png");
         Debug.Log($"[TASK-022] PASS default borderless {Screen.width}x{Screen.height}; DPI {Screen.dpi:0}");
 
@@ -40,6 +44,7 @@ public sealed partial class Task017WindowsProbe
         Click("Title Close Settings");
         Debug.Log($"[TASK-022] PASS settings windowed {selected.x}x{selected.y}");
 
+        float fadeStart = Time.unscaledTime;
         Click("Title New Game");
         Require(ScreenFade.GetOrCreate().Busy && GameObject.Find("Title New Game") != null,
             "A new game replaced the title before fade-out.");
@@ -47,6 +52,9 @@ public sealed partial class Task017WindowsProbe
         Require(GameObject.Find("Title Confirm New") == null, "A duplicate new-game click passed during the fade.");
         yield return CheckBlackFrame("title");
         yield return FadeComplete();
+        float fadeDuration = Time.unscaledTime - fadeStart;
+        Require(fadeDuration >= 0.59f, "The visible scene transition fell below the selected fade tempo.");
+        Debug.Log($"[TASK-026] PASS title fade out/in elapsed {fadeDuration:F3} seconds");
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         var save = new WorkshopSave(Application.persistentDataPath);
         Require(save.Read(out var arrival) == WorkshopSaveStatus.Ready &&
@@ -120,8 +128,13 @@ public sealed partial class Task017WindowsProbe
         yield return InvokePlayer(player, "Capture") as IEnumerator;
         Require(run.ElapsedTicks == 0 && run.Attempt == readyAttempt && album.Photos.Count == 0 &&
             GetField(player, "inspection").ToString() == "Active", "The ready screen allowed gameplay or capture.");
-        yield return Screenshot("03-m1-title-720.png");
-        InvokePlayer(player, "StartRun");
+        var button = GameObject.Find("M1 Game Start")?.GetComponent<Button>();
+        var image = GameObject.Find("M1 Opening Artwork")?.GetComponent<RawImage>();
+        Require(image?.texture.name == "M1_Opening_NoButton_1920x1080" && button != null &&
+            button.spriteState.pressedSprite != null && button.spriteState.disabledSprite != null,
+            "The delivered opening art, input or button states are missing.");
+        yield return Screenshot("03-m1-opening-720.png");
+        Click("M1 Game Start");
         Require(ScreenFade.GetOrCreate().Busy && !(bool)GetField(player, "started"), "M1 changed before fade-out.");
         yield return CheckBlackFrame("M1");
         Require(run.ElapsedTicks == 0, "The M1 simulation advanced before the fade completed.");
@@ -199,7 +212,7 @@ public sealed partial class Task017WindowsProbe
         yield return AdvanceDialogue(7, null, (1, "(와, 첫날부터 혼나네.)"), (6, "(그럼 저는 사진 찍는 쪽으로 할게요…)"));
         var player = FindFirstObjectByType<M1Platformer>();
         Require(player != null && !(bool)GetField(player, "started"), "Editor Play did not enter the M1 title.");
-        InvokePlayer(player, "StartRun");
+        Click("M1 Game Start");
         yield return FadeComplete();
         player.ApplyHudAction(M1Hud.Action.OpenReview);
         yield return FadeComplete();
@@ -209,7 +222,7 @@ public sealed partial class Task017WindowsProbe
         yield return AdvanceDialogue(4, null, (2, "(뭔가 좀 걸리긴 하는데… 찍어둔 것도 없으니.)"));
         Require(!SceneManager.GetSceneByPath(M1Path).isLoaded && GameObject.Find("First Assignment Status") != null,
             "Editor Play did not return to the workshop.");
-        Debug.Log("[TASK-018] PASS Editor Play dialogue, fade, M1 entry, album and workshop return");
+        Debug.Log("[TASK-026] PASS Editor Play typewriter, fade, M1 button, album and workshop return");
     }
 
     private static bool ContinueIsAvailable() => GameObject.Find("Title Continue")?.GetComponent<Button>().IsInteractable() == true;
