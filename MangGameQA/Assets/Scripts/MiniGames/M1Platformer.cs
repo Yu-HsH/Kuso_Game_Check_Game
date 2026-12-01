@@ -21,8 +21,16 @@ namespace MangGameQA.Platformer
         private M1Hud hud;
         private int direction;
         private bool jumpQueued;
+        private bool started;
         private bool capturePending;
         private float albumNoticeUntil;
+        private float deathStartedAt = float.NegativeInfinity;
+        private float respawnedAt = float.NegativeInfinity;
+        private const float ReappearSeconds = 0.16f;
+
+        private bool InDeathTransition => run.Phase == RunPhase.Respawning ||
+            (run.Phase == RunPhase.GameOver && DeathProgress < 1f);
+        private float DeathProgress => Mathf.Clamp01((Time.unscaledTime - deathStartedAt) / M1Run.RespawnDelaySeconds);
 
         internal event Action<M1EvidenceAlbum.Moment[]> InspectionFinished;
 
@@ -35,6 +43,9 @@ namespace MangGameQA.Platformer
 
         private void Update()
         {
+            if (!started)
+                return;
+
             if (inspection == Inspection.Submitted || inspection == Inspection.Unconfirmed)
             {
                 if (Input.GetKeyDown(KeyCode.R))
@@ -48,9 +59,12 @@ namespace MangGameQA.Platformer
             if (Input.GetKeyDown(KeyCode.R))
                 Restart();
 
+            if (run.Phase != RunPhase.Playing)
+                return;
+
             direction = Axis();
             jumpQueued |= Input.GetKeyDown(KeyCode.Space);
-            if (Input.GetKeyDown(KeyCode.C) && run.Phase == RunPhase.Playing && !capturePending)
+            if (Input.GetKeyDown(KeyCode.C) && !capturePending)
             {
                 if (album.Photos.Count == M1EvidenceAlbum.Capacity)
                     albumNoticeUntil = Time.unscaledTime + 2f;
@@ -61,22 +75,41 @@ namespace MangGameQA.Platformer
 
         private void FixedUpdate()
         {
-            if (inspection != Inspection.Active)
+            if (!started || inspection != Inspection.Active)
                 return;
 
             int respawns = run.Respawns;
-            run.Step(direction, jumpQueued);
+            int lives = run.Lives;
+            bool acceptingMovement = run.Phase == RunPhase.Playing;
+            run.Step(acceptingMovement ? direction : 0, acceptingMovement && jumpQueued);
             jumpQueued = false;
-            view.UpdateActors(run, direction, run.Respawns != respawns);
+            if (run.Lives < lives)
+            {
+                deathStartedAt = Time.unscaledTime;
+                direction = 0;
+            }
+            bool respawned = run.Respawns != respawns;
+            if (respawned)
+                respawnedAt = Time.unscaledTime;
+            view.UpdateActors(run, direction, respawned);
         }
 
-        private void LateUpdate() => view.Follow(run, Time.deltaTime);
+        private void LateUpdate()
+        {
+            view.Follow(run, Time.deltaTime);
+            if (run.Phase == RunPhase.Respawning || run.Phase == RunPhase.GameOver)
+                view.ShowDeath(DeathProgress);
+            else
+                view.ShowReappearance(Mathf.Clamp01((Time.unscaledTime - respawnedAt) / ReappearSeconds));
+        }
 
         private void OnDestroy() => album.Dispose();
 
         private void Restart()
         {
+            direction = 0;
             jumpQueued = false;
+            deathStartedAt = respawnedAt = float.NegativeInfinity;
             if (!keepPhotosOnRestart)
                 album.Dispose();
             run.Restart();
@@ -93,11 +126,13 @@ namespace MangGameQA.Platformer
 
         private IEnumerator Capture()
         {
+            int attempt = run.Attempt;
             capturePending = true;
             yield return new WaitForEndOfFrame();
             try
             {
-                if (inspection != Inspection.Active || run.Phase != RunPhase.Playing)
+                if (!started || inspection != Inspection.Active || run.Phase != RunPhase.Playing ||
+                    run.Attempt != attempt)
                     yield break;
 
                 Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
@@ -151,6 +186,19 @@ namespace MangGameQA.Platformer
             if (run == null)
                 return;
 
+            if (!started)
+            {
+                if (hud.DrawPreparation(run))
+                    StartRun();
+                return;
+            }
+
+            if (InDeathTransition)
+            {
+                hud.DrawLifeLost(run, DeathProgress);
+                return;
+            }
+
             M1Hud.Action action = inspection switch
             {
                 Inspection.Review => hud.DrawAlbum(run, album),
@@ -164,6 +212,9 @@ namespace MangGameQA.Platformer
 
         internal void ApplyHudAction(M1Hud.Action action)
         {
+            if (!started || InDeathTransition)
+                return;
+
             switch (action)
             {
                 case M1Hud.Action.OpenReview:
@@ -196,6 +247,8 @@ namespace MangGameQA.Platformer
                     break;
             }
         }
+
+        private void StartRun() => started = true;
 
         private static int Axis()
         {

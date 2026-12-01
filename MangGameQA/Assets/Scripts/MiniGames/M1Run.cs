@@ -23,6 +23,7 @@ namespace MangGameQA.Platformer
         private const float ChaseRange = 12f;
         private const float GroundTolerance = 0.001f;
         private const int RespawnDelayTicks = 30;
+        public const float RespawnDelaySeconds = RespawnDelayTicks * StepSeconds;
 
         private readonly bool accelerationBug;
         private readonly float[] enemyPositions = new float[M1Course.Enemies.Length];

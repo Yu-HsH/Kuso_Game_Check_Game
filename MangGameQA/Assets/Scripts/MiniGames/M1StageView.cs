@@ -141,6 +141,23 @@ namespace MangGameQA.Platformer
             Present(background, x, 2.25f, height * 640f / 360f, height);
         }
 
+        public void ShowDeath(float progress)
+        {
+            Vector3 size = player.sprite.bounds.size;
+            player.transform.localScale = new Vector3(
+                1.17f * (1f + progress * 0.22f) / size.x,
+                1.17f * (1f - progress * 0.63f) / size.y, 1f);
+            player.color = new Color(1f, 0.88f, 0.82f, 1f - progress);
+        }
+
+        public void ShowReappearance(float progress)
+        {
+            Vector3 size = player.sprite.bounds.size;
+            player.transform.localScale = new Vector3(1.17f / size.x,
+                1.17f * Mathf.Lerp(0.82f, 1f, progress) / size.y, 1f);
+            player.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.65f, 1f, progress));
+        }
+
         private static int Frame(M1Run run, bool moving)
         {
             if (run.Phase == RunPhase.Respawning || run.Phase == RunPhase.GameOver)

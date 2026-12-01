@@ -12,6 +12,7 @@ namespace MangGameQA.Platformer
         private static readonly Color Navy = new Color(0.07f, 0.105f, 0.15f, 0.96f);
 
         private readonly Font font;
+        private readonly Sprite hurt = Resources.Load<Sprite>("M1Art/mushroom_hurt_32");
         private GUIStyle title;
         private GUIStyle text;
         private GUIStyle button;
@@ -19,6 +20,38 @@ namespace MangGameQA.Platformer
         private float height;
 
         public M1Hud(Font font) => this.font = font;
+
+        public bool DrawPreparation(M1Run run)
+        {
+            Matrix4x4 original = Begin(run, false);
+            Fill(new Rect(0, 0, width, height), new Color(0.04f, 0.08f, 0.12f, 0.52f));
+            Rect panel = Center(496f, 260f);
+            DrawPanel(panel);
+            GUI.Label(new Rect(panel.x + 30f, panel.y + 27f, 430f, 45f), "슈퍼 머쉬룸 브라더스", title);
+            GUI.Label(new Rect(panel.x + 31f, panel.y + 83f, 434f, 30f), "A/D · 방향키 이동    Space 점프", text);
+            GUI.Label(new Rect(panel.x + 31f, panel.y + 117f, 434f, 30f), "C 사진 촬영    R 재시작", text);
+            bool pressed = GUI.Button(new Rect(panel.x + 30f, panel.y + 175f, 211f, 50f), "게임 시작", button);
+            GUI.matrix = original;
+            return pressed;
+        }
+
+        public void DrawLifeLost(M1Run run, float progress)
+        {
+            Matrix4x4 original = Begin(run, true);
+            Rect panel = Center(315f, 102f);
+            DrawPanel(panel);
+            if (hurt != null)
+            {
+                Color originalColor = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, 1f - progress * 0.7f);
+                GUI.DrawTexture(new Rect(panel.x + 23f, panel.y + 17f + 12f * progress, 58f,
+                    Mathf.Lerp(62f, 39f, progress)), hurt.texture, ScaleMode.ScaleToFit);
+                GUI.color = originalColor;
+            }
+            GUI.Label(new Rect(panel.x + 92f, panel.y + 15f, 204f, 33f), "목숨 -1", title);
+            GUI.Label(new Rect(panel.x + 93f, panel.y + 49f, 204f, 32f), $"남은 목숨   {run.Lives}", text);
+            GUI.matrix = original;
+        }
 
         public Action DrawPlaying(M1Run run, int photos, bool full)
         {
@@ -112,7 +145,7 @@ namespace MangGameQA.Platformer
             return restart ? Action.RestartInspection : Action.None;
         }
 
-        private Matrix4x4 Begin(M1Run run)
+        private Matrix4x4 Begin(M1Run run, bool showCounters = true)
         {
             title ??= MakeStyle(GUI.skin.label, 25, FontStyle.Bold, Cream);
             text ??= MakeStyle(GUI.skin.label, 17, FontStyle.Normal, White);
@@ -124,9 +157,12 @@ namespace MangGameQA.Platformer
             width = Screen.width / scale;
             height = Screen.height / scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            DrawPanel(new Rect(24f, 22f, 330f, 82f));
-            GUI.Label(new Rect(40f, 31f, 299f, 33f), "슈퍼 머쉬룸 브라더스", title);
-            GUI.Label(new Rect(40f, 66f, 299f, 27f), $"목숨  {run.Lives} / 3       포자 코인  {run.CoinCount}", text);
+            if (showCounters)
+            {
+                DrawPanel(new Rect(24f, 22f, 330f, 82f));
+                GUI.Label(new Rect(40f, 31f, 299f, 33f), "슈퍼 머쉬룸 브라더스", title);
+                GUI.Label(new Rect(40f, 66f, 299f, 27f), $"목숨  {run.Lives} / 3       포자 코인  {run.CoinCount}", text);
+            }
             return original;
         }
 

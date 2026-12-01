@@ -3,18 +3,20 @@ using System.Collections;
 using System.IO;
 using System.Reflection;
 using MangGameQA.Platformer;
+using MangGameQA.Story;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-public sealed class Task017WindowsProbe : MonoBehaviour
+public sealed partial class Task017WindowsProbe : MonoBehaviour
 {
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string M1Path = "Assets/Scenes/M1Platformer.unity";
     private string proofDirectory;
     private float deadline;
+    private bool relaunch;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
@@ -24,8 +26,10 @@ public sealed class Task017WindowsProbe : MonoBehaviour
         if (index < 0)
             return;
 
+        bool relaunch = Array.IndexOf(args, "-task022-relaunch") >= 0;
         var probe = new GameObject("First Case Integration Probe").AddComponent<Task017WindowsProbe>();
         probe.proofDirectory = args[index + 1];
+        probe.relaunch = relaunch;
         DontDestroyOnLoad(probe.gameObject);
     }
 
@@ -34,6 +38,16 @@ public sealed class Task017WindowsProbe : MonoBehaviour
         Application.runInBackground = true;
         Directory.CreateDirectory(proofDirectory);
         deadline = Time.realtimeSinceStartup + 90f;
+        Require(Application.companyName == "MangGameQA.Validation" && Application.productName == "FirstCaseProbe",
+            "Validation must use a dedicated save and preferences directory.");
+        if (relaunch)
+        {
+            yield return CheckRelaunch();
+            Application.Quit(0);
+            yield break;
+        }
+
+        yield return CheckTitleAndSave();
         yield return CheckCase("NONE", 1280, 720, "이번에는 제출할 사진이 없습니다.", 4);
         yield return CheckCase("WRONG", 1920, 1080, "이 장면이 수상해서 제출했습니다.", 4);
         yield return CheckCase("SUCCESS", 1280, 720, "부활한 뒤 움직임이 달라졌습니다. 사진을 확인해 주세요.", 6);
@@ -48,10 +62,13 @@ public sealed class Task017WindowsProbe : MonoBehaviour
 
     private IEnumerator CheckCase(string outcome, int width, int height, string firstReaction, int reactionCount)
     {
+        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        yield return null;
         Screen.SetResolution(width, height, FullScreenMode.Windowed);
         yield return new WaitUntil(() => Screen.width == width && Screen.height == height);
-        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-        yield return new WaitUntil(() => GameObject.Find("Continue Dialogue") != null);
+        Click("Title New Game");
+        Click("Title Confirm New");
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         if (outcome == "NONE")
             yield return Screenshot("01-arrival-720.png");
@@ -76,6 +93,10 @@ public sealed class Task017WindowsProbe : MonoBehaviour
         var album = (M1EvidenceAlbum)GetField(player, "album");
         Require(run.Lives == 3 && run.SpeedMultiplier == 1 && album.Photos.Count == 0,
             "A new story inspection retained previous state.");
+        if (outcome == "NONE")
+            yield return CheckM1LifeTransitions(player, run, album);
+        else
+            InvokePlayer(player, "StartRun");
 
         if (outcome != "NONE")
         {
@@ -130,6 +151,9 @@ public sealed class Task017WindowsProbe : MonoBehaviour
             "The first assignment is missing its completion state.");
         Require(GameObject.Find("Open First Assignment") == null, "The completed case can start twice.");
         Require(GameObject.Find("Second Assignment") != null, "The workshop has no next assignment preview.");
+        Require(new WorkshopSave(Application.persistentDataPath).Read(out var progress) == WorkshopSaveStatus.Ready &&
+            progress.checkpoint == WorkshopCheckpoint.Finished && progress.outcome.ToUpperInvariant() == outcome,
+            "The completed checkpoint did not record the result.");
         if (outcome == "SUCCESS")
             yield return Screenshot("04-return-720.png");
         Debug.Log($"[TASK-017] PASS {outcome} {Screen.width}x{Screen.height}");
@@ -174,6 +198,7 @@ public sealed class Task017WindowsProbe : MonoBehaviour
 
     private static void Click(string name)
     {
+        Canvas.ForceUpdateCanvases();
         var button = GameObject.Find(name)?.GetComponent<Button>();
         Require(button != null && button.IsInteractable() && EventSystem.current != null, "Unavailable button: " + name);
         var corners = new Vector3[4];

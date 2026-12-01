@@ -1,0 +1,166 @@
+using System.Collections;
+using System.IO;
+using MangGameQA.Platformer;
+using MangGameQA.Story;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public sealed partial class Task017WindowsProbe
+{
+    private static string ProgressPath => Path.Combine(Application.persistentDataPath, "workshop-progress.json");
+
+    private IEnumerator CheckTitleAndSave()
+    {
+        PlayerPrefs.DeleteAll();
+        PlayerPrefs.Save();
+        File.Delete(ProgressPath);
+        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        var screen = new WorkshopDisplay();
+        yield return new WaitUntil(() => Screen.fullScreenMode == FullScreenMode.FullScreenWindow &&
+            Screen.width == screen.DesktopSize.x && Screen.height == screen.DesktopSize.y);
+        Require(!ContinueIsAvailable(), "Continue is enabled with no save.");
+        Require(GameObject.Find("Workshop Header") == null, "Workshop header is visible over the title.");
+        yield return Screenshot("01-title-default.png");
+        Debug.Log($"[TASK-022] PASS default borderless {Screen.width}x{Screen.height}; DPI {Screen.dpi:0}");
+
+        Click("Title Settings");
+        Click("Title Display Mode");
+        var windowSize = new WorkshopDisplay().WindowSize;
+        yield return new WaitUntil(() => Screen.fullScreenMode == FullScreenMode.Windowed &&
+            Screen.width == windowSize.x && Screen.height == windowSize.y);
+        yield return null;
+        Click("Title Window Size");
+        var selected = new WorkshopDisplay().WindowSize;
+        yield return new WaitUntil(() => Screen.width == selected.x && Screen.height == selected.y);
+        yield return Screenshot("02-window-settings.png");
+        Click("Title Close Settings");
+        Debug.Log($"[TASK-022] PASS settings windowed {selected.x}x{selected.y}");
+
+        Click("Title New Game");
+        ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
+        var save = new WorkshopSave(Application.persistentDataPath);
+        Require(save.Read(out var arrival) == WorkshopSaveStatus.Ready &&
+            arrival.checkpoint == WorkshopCheckpoint.Arrival, "New Game did not save Day 1 arrival.");
+        AdvanceDialogue(7);
+        Click("Open First Assignment");
+        Require(save.Read(out var before) == WorkshopSaveStatus.Ready &&
+            before.checkpoint == WorkshopCheckpoint.BeforeInspection, "Briefing checkpoint not saved.");
+
+        // Simulate a reload from a supported checkpoint while leaving the file on disk.
+        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        Require(ContinueIsAvailable(), "Continue did not recognize the briefing checkpoint.");
+        string saved = File.ReadAllText(ProgressPath);
+        Click("Title New Game");
+        Click("Title Cancel New");
+        Require(File.ReadAllText(ProgressPath) == saved, "Cancelling New Game overwrote the checkpoint.");
+        using (File.Open(ProgressPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Click("Title New Game");
+            Click("Title Confirm New");
+            Require(GameObject.Find("Title Save Error").GetComponent<TMP_Text>().text.Length > 0 &&
+                File.ReadAllText(ProgressPath) == saved, "A failed save silently replaced an existing checkpoint.");
+        }
+        Click("Title Continue");
+        ExpectDialogue("쯧쯧. 자네가 새 QA인가? 요즘 것들은 게임 하나도 설명이 필요하지.");
+
+        File.WriteAllText(ProgressPath, "{invalid");
+        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        Require(!ContinueIsAvailable() && save.Read(out _) == WorkshopSaveStatus.Damaged,
+            "A damaged save was offered as a playable checkpoint.");
+        Click("Title New Game");
+        Click("Title Cancel New");
+        Require(File.ReadAllText(ProgressPath) == "{invalid", "Damaged data was removed without confirmation.");
+        Click("Title New Game");
+        Click("Title Confirm New");
+        ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
+        Require(save.Read(out arrival) == WorkshopSaveStatus.Ready && arrival.checkpoint == WorkshopCheckpoint.Arrival,
+            "A confirmed New Game did not replace the damaged save.");
+        Debug.Log("[TASK-022] PASS missing, before-inspection resume, cancel, file lock, and damaged JSON");
+    }
+
+    private IEnumerator CheckRelaunch()
+    {
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        var display = new WorkshopDisplay();
+        var selected = display.WindowSize;
+        Require(display.Windowed, "Window mode did not survive process restart.");
+        yield return new WaitUntil(() => Screen.fullScreenMode == FullScreenMode.Windowed &&
+            Screen.width == selected.x && Screen.height == selected.y);
+        Require(ContinueIsAvailable(), "The finished checkpoint did not survive process restart.");
+        Click("Title Continue");
+        Require(GameObject.Find("First Assignment Status")?.GetComponent<TMP_Text>().text == "검수 완료" &&
+            GameObject.Find("Open First Assignment") == null, "Continue did not restore the completed desk.");
+        Click("Return to Title");
+        Require(ContinueIsAvailable(), "Returning to the title lost the save.");
+        Debug.Log("[TASK-022] PASS actual process relaunch and completed-checkpoint restore");
+    }
+
+    private IEnumerator CheckM1LifeTransitions(M1Platformer player, M1Run run, M1EvidenceAlbum album)
+    {
+        int readyAttempt = run.Attempt;
+        yield return new WaitForSecondsRealtime(0.10f);
+        player.ApplyHudAction(M1Hud.Action.OpenReview);
+        yield return InvokePlayer(player, "Capture") as IEnumerator;
+        Require(run.ElapsedTicks == 0 && run.Attempt == readyAttempt && album.Photos.Count == 0 &&
+            GetField(player, "inspection").ToString() == "Active", "The ready screen allowed gameplay or capture.");
+        yield return Screenshot("03-m1-ready.png");
+        InvokePlayer(player, "StartRun");
+
+        for (int deaths = 1; deaths <= 3; deaths++)
+        {
+            ReachEnemyThroughController(player, run);
+            Require(run.Lives == 3 - deaths, "One collision did not decrement exactly one life.");
+            int count = album.Photos.Count;
+            player.ApplyHudAction(M1Hud.Action.OpenReview);
+            yield return InvokePlayer(player, "Capture") as IEnumerator;
+            Require(album.Photos.Count == count && GetField(player, "inspection").ToString() == "Active",
+                "An input during the life-loss card affected the album.");
+            if (deaths == 1)
+                yield return Screenshot("04-m1-life-lost.png");
+            if (deaths < 3)
+            {
+                yield return new WaitUntil(() => run.Phase == RunPhase.Playing);
+                Require(Mathf.Approximately(run.X, M1Course.StartX) && run.SpeedMultiplier == 1 + 2 * deaths,
+                    "Respawn changed its spawn point or acceleration.");
+            }
+        }
+
+        Require(run.Phase == RunPhase.GameOver && run.SpeedMultiplier == 5, "Third death did not end the game.");
+        yield return new WaitForSecondsRealtime(M1Run.RespawnDelaySeconds);
+        player.ApplyHudAction(M1Hud.Action.OpenReview);
+        Require(GetField(player, "inspection").ToString() == "Review", "Game Over could not open the album.");
+        player.ApplyHudAction(M1Hud.Action.Resume);
+        Require((bool)GetField(player, "started") && run.Lives == 3 && run.SpeedMultiplier == 1,
+            "GameOver retry did not reset directly to the run.");
+        InvokePlayer(player, "Restart");
+        Require((bool)GetField(player, "started") && run.Attempt == readyAttempt + 2 && run.Lives == 3,
+            "R reset replayed preparation or did not restart the run.");
+        Debug.Log("[TASK-023] PASS ready gate, 3→2→1→0, x1/x3/x5, death capture lock and direct retry");
+    }
+
+    private static bool ContinueIsAvailable() => GameObject.Find("Title Continue")?.GetComponent<Button>().IsInteractable() == true;
+
+    private static object InvokePlayer(M1Platformer player, string method) =>
+        typeof(M1Platformer).GetMethod(method, PrivateInstance).Invoke(player, null);
+
+    private static void ReachEnemyThroughController(M1Platformer player, M1Run run)
+    {
+        var update = typeof(M1Platformer).GetMethod("FixedUpdate", PrivateInstance);
+        var direction = typeof(M1Platformer).GetField("direction", PrivateInstance);
+        var jump = typeof(M1Platformer).GetField("jumpQueued", PrivateInstance);
+        float jumpThreshold = 23f - (0.35f + M1Run.BaseSpeed * run.SpeedMultiplier * M1Run.StepSeconds);
+        for (int i = 0; i < 850 && run.Phase == RunPhase.Playing; i++)
+        {
+            direction.SetValue(player, 1);
+            jump.SetValue(player, run.Grounded && run.X >= jumpThreshold && run.X < 23f);
+            update.Invoke(player, null);
+        }
+        Require(run.Phase is RunPhase.Respawning or RunPhase.GameOver && run.X >= 39f && run.X < 53f,
+            "Failed to collide with a real enemy at the expected spot.");
+    }
+}
