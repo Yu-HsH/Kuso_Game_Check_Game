@@ -34,6 +34,12 @@ namespace MangGameQA.Story
             this.display = display;
             this.begin = begin;
             root = FirstCaseView.Layer(parent, "Title Menu", 0, 0, 1600, 900);
+            if (view.TitleArtwork != null)
+            {
+                var art = FirstCaseView.Layer(root, "Title Artwork", 0, 0, 1600, 900).gameObject.AddComponent<RawImage>();
+                art.texture = view.TitleArtwork;
+                art.raycastTarget = false;
+            }
             var card = FirstCaseView.PaperPanel(root, "Title Paper", 100, 105, 640, 690, Paper);
             FirstCaseView.Surface(card, "Title Accent", 44, 48, 10, 82, Peach);
             view.Label(card, "Title Heading", "망겜 검수반", 78, 37, 501, 107, 70, true);

@@ -44,7 +44,7 @@ public sealed partial class Task017WindowsProbe
         var save = new WorkshopSave(Application.persistentDataPath);
         Require(save.Read(out var arrival) == WorkshopSaveStatus.Ready &&
             arrival.checkpoint == WorkshopCheckpoint.Arrival, "New Game did not save Day 1 arrival.");
-        AdvanceDialogue(7);
+        yield return AdvanceDialogue(7, null, (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
         Click("Open First Assignment");
         Require(save.Read(out var before) == WorkshopSaveStatus.Ready &&
             before.checkpoint == WorkshopCheckpoint.BeforeInspection, "Briefing checkpoint not saved.");

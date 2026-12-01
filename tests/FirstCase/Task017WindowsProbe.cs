@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using MangGameQA.Platformer;
 using MangGameQA.Story;
@@ -48,10 +49,13 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         }
 
         yield return CheckTitleAndSave();
-        yield return CheckCase("NONE", 1280, 720, "이번에는 제출할 사진이 없습니다.", 4);
-        yield return CheckCase("WRONG", 1920, 1080, "이 장면이 수상해서 제출했습니다.", 4);
-        yield return CheckCase("SUCCESS", 1280, 720, "부활한 뒤 움직임이 달라졌습니다. 사진을 확인해 주세요.", 6);
-        Debug.Log("[TASK-017] PASS all first-case branches");
+        yield return CheckCase("NONE", 1280, 720, "음… 이번엔 찍어둔 게 없네요.", 4,
+            "(뭔가 좀 걸리긴 하는데… 찍어둔 것도 없으니.)");
+        yield return CheckCase("WRONG", 1920, 1080, "어? 이거 이상한 것 같아서 찍었는데요…", 4,
+            "(사진만 보면 진짜 이상해 보였는데…)");
+        yield return CheckCase("SUCCESS", 1280, 720, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
+            "(이분은 직접 해보셔야 믿겠는데…)");
+        Debug.Log("[TASK-024] PASS all v2.4 branches, seven inline thoughts and spoiler-free briefing");
         Application.Quit(0);
     }
 
@@ -60,7 +64,8 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         Require(Time.realtimeSinceStartup < deadline, "Integration playthrough timed out.");
     }
 
-    private IEnumerator CheckCase(string outcome, int width, int height, string firstReaction, int reactionCount)
+    private IEnumerator CheckCase(string outcome, int width, int height, string firstReaction,
+        int reactionCount, string reactionThought)
     {
         yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
         yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
@@ -70,25 +75,29 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         Click("Title New Game");
         Click("Title Confirm New");
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
-        if (outcome == "NONE")
-            yield return Screenshot("01-arrival-720.png");
-        AdvanceDialogue(7);
+        yield return AdvanceDialogue(7, outcome == "NONE" ? "01-arrival-thought-720.png" : null,
+            (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
 
         Require(GameObject.Find("Second Assignment") != null, "The second assignment is absent.");
         Require(GameObject.Find("Second Assignment").GetComponentInChildren<Button>() == null,
             "The second assignment has an active button.");
         Click("Open First Assignment");
         ExpectDialogue("쯧쯧. 자네가 새 QA인가? 요즘 것들은 게임 하나도 설명이 필요하지.");
-        Require(GameObject.Find("Briefing Checklist") != null, "The briefing checklist is hidden.");
-        if (outcome == "WRONG")
-            yield return Screenshot("02-briefing-1080.png");
-        AdvanceDialogue(7);
+        var memo = GameObject.Find("Inspection Guide")?.GetComponent<TMP_Text>();
+        Require(memo != null && GameObject.Find("Checklist Items") == null &&
+            memo.text == "게임을 플레이하며 이상한 부분이 있는지 살펴보세요. 수상한 장면은 C 키로 찍어두세요.",
+            "The old checklist or a different briefing note is visible.");
+        CheckTextLayout(memo);
+        yield return AdvanceDialogue(7, outcome == "WRONG" ? "02-briefing-thought-1080.png" : null,
+            (1, "(와, 첫날부터 혼나네.)"), (6, "(그럼 저는 사진 찍는 쪽으로 할게요…)"));
 
         yield return new WaitUntil(() => SceneManager.GetActiveScene().path == M1Path);
         var player = FindFirstObjectByType<M1Platformer>();
         Require(player != null, "The original M1 controller did not load.");
         Require(FindObjectsByType<Camera>(FindObjectsSortMode.None).Length == 1, "Workshop camera leaked into M1.");
         Require(EventSystem.current == null, "Workshop mouse input remained enabled in M1.");
+        Require(GameObject.Find("QA Thought") == null && GameObject.Find("Dialogue Text") == null,
+            "Story dialogue or thoughts are visible inside M1.");
         var run = (M1Run)GetField(player, "run");
         var album = (M1EvidenceAlbum)GetField(player, "album");
         Require(run.Lives == 3 && run.SpeedMultiplier == 1 && album.Photos.Count == 0,
@@ -144,8 +153,8 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         Require(!SceneManager.GetSceneByPath(M1Path).isLoaded && FindFirstObjectByType<M1Platformer>() == null,
             "Returning from the inspection did not unload M1.");
         ExpectDialogue(firstReaction);
-        yield return Screenshot($"03-{outcome.ToLowerInvariant()}-{height}.png");
-        AdvanceDialogue(reactionCount);
+        yield return AdvanceDialogue(reactionCount, $"03-{outcome.ToLowerInvariant()}-thought-{height}.png",
+            (2, reactionThought));
 
         Require(GameObject.Find("First Assignment Status")?.GetComponent<TMP_Text>().text == "검수 완료",
             "The first assignment is missing its completion state.");
@@ -156,7 +165,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "The completed checkpoint did not record the result.");
         if (outcome == "SUCCESS")
             yield return Screenshot("04-return-720.png");
-        Debug.Log($"[TASK-017] PASS {outcome} {Screen.width}x{Screen.height}");
+        Debug.Log($"[TASK-024] PASS {outcome} {Screen.width}x{Screen.height}");
     }
 
     private static void ReachFirstRespawn(M1Run run, M1StageView view)
@@ -174,19 +183,36 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         view.UpdateActors(run, 0, true);
     }
 
-    private static void AdvanceDialogue(int count)
+    private IEnumerator AdvanceDialogue(int count, string screenshot,
+        params (int index, string text)[] thoughts)
     {
         for (int i = 0; i < count; i++)
         {
-            Canvas.ForceUpdateCanvases();
             var text = GameObject.Find("Dialogue Text")?.GetComponent<TMP_Text>();
             Require(text != null, "Premature end of dialogue.");
-            text.ForceMeshUpdate();
-            Require(!text.isTextOverflowing, "Overflowing line: " + text.text);
+            CheckTextLayout(text);
+            var thought = GameObject.Find("QA Thought")?.GetComponent<TMP_Text>();
+            string expected = thoughts.SingleOrDefault(line => line.index == i).text;
+            Require(thought?.text == expected, $"Unexpected thought on line {i + 1}: {thought?.text}");
+            if (thought != null)
+            {
+                Require(GameObject.Find("Thought Speaker")?.GetComponent<TMP_Text>()?.text == "QA 속마음",
+                    "The thought is attributed to the speaking character.");
+                CheckTextLayout(thought);
+                if (screenshot != null && i == thoughts[^1].index)
+                    yield return Screenshot(screenshot);
+            }
             Click("Continue Dialogue");
         }
 
         Require(GameObject.Find("Continue Dialogue") == null, "The approved final line did not advance.");
+    }
+
+    private static void CheckTextLayout(TMP_Text text)
+    {
+        Canvas.ForceUpdateCanvases();
+        text.ForceMeshUpdate();
+        Require(!text.isTextOverflowing, "Overflowing line: " + text.text);
     }
 
     private static void ExpectDialogue(string expected)
@@ -248,7 +274,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     {
         if (condition)
             return;
-        Debug.LogError("[TASK-017] FAIL " + message);
+        Debug.LogError("[TASK-024] FAIL " + message);
         Application.Quit(1);
         throw new InvalidOperationException(message);
     }

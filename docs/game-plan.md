@@ -4,15 +4,17 @@
 
 ## 첫날 첫 의뢰
 
-**MangGameQA → Play First Case** 또는 `Assets/Scenes/WorkshopFirstCase.unity`의 Play로 시작한다. 타이틀에서 **새로하기** 또는 **이어하기**를 선택한다. 대표 대화 → 의뢰 확인 → 검수 의뢰 열기 → 개발자 A의 점검표 → 검수 시작 순으로 진행한다. 준비 화면에서 **게임 시작**을 누른 뒤 M1을 조작한다. M1에서 `C`로 촬영하고 **검수 종료**를 누른 뒤 사진을 골라 제출하거나 **미확인**을 선택한다. **추가 검수**는 열려 있던 게임으로 돌아간다. A와의 대화를 마치면 작업실에서 첫 의뢰의 완료 상태를 확인할 수 있다. [TASK-017](https://app.notion.com/p/429c23fd598981af818ed6f59fbae9ac)
+**MangGameQA → Play First Case** 또는 `Assets/Scenes/WorkshopFirstCase.unity`의 Play로 시작한다. 타이틀에서 **새로하기** 또는 **이어하기**를 선택한다. 대표 대화 → 의뢰 확인 → 검수 의뢰 열기 → 개발자 A의 검수 안내 → 검수 시작 순으로 진행한다. 준비 화면에서 **게임 시작**을 누른 뒤 M1을 조작한다. M1에서 `C`로 촬영하고 **검수 종료**를 누른 뒤 사진을 골라 제출하거나 **미확인**을 선택한다. **추가 검수**는 열려 있던 게임으로 돌아간다. A와의 대화를 마치면 작업실에서 첫 의뢰의 완료 상태를 확인할 수 있다. [TASK-024](https://app.notion.com/p/429c23fd59898171b309ddc1adcd7c97)
 
-`Assets/Story/STORY-019-v2.1.json`에 승인 대사가 있다. 현재 대사 분기에서 성공은 부활 기록과 실제 수평 가속이 같은 사진에 확인된 경우다. 미확인은 미제출 대사, 그 밖의 제출은 잘못 제출 대사로 이어진다. 시간창, 감점과 회사 스탯은 추후 승인 사항이다.
+`Assets/Story/STORY-023-v2.4.json`에 첫 의뢰 승인 대사가 있다. `thought`는 현재 발화와 함께 표시하는 플레이어 전용 QA 속마음이다. 현재 대사 분기에서 성공은 부활 기록과 실제 수평 가속이 같은 사진에 확인된 경우다. 미확인은 미제출 대사, 그 밖의 제출은 잘못 제출 대사로 이어진다. 시간창, 감점과 회사 스탯은 추후 승인 사항이다.
 
 Unity의 기본 빌드 씬은 작업실 → M1 순이다. `FirstCaseBuild.BuildWindows`는 `MangGameQA/Builds/FirstCase/MangGameQA.exe`를 만든다. 기존 M1만 실행할 때는 **Play M1**을 사용한다.
 
 ## 타이틀, 화면 설정, 로컬 저장
 
 Windows Player는 첫 실행 시 모니터 크기의 무테 전체 화면을 선택한다. 타이틀 **설정**에서 창 모드로 바꾸고 화면에 들어가는 해상도를 고를 수 있다. 화면 설정은 Unity PlayerPrefs에 남는다.
+
+타이틀 전용 이미지가 있으면 `WorkshopView` 프리팹의 **Title Artwork**에 지정한다. 메뉴 버튼은 별도의 클릭 레이어에 남으며 이미지 슬롯이 비어 있으면 기존 작업실 배경을 표시한다.
 
 프로토타입 이어하기는 `Application.persistentDataPath/workshop-progress.json`의 버전 1 체크포인트를 읽는다. 관찰할 세 지점은 **첫 출근**, **첫 의뢰 브리핑 시작**, **A의 결과 대화를 마친 작업실**이다. 검수 중 종료는 브리핑으로 돌아가며 사진과 달리던 위치는 세션 메모리에 있다. 새로하기가 기존 기록을 교체할 때 확인이 필요하다. 이 저장 시점은 시연용이며 최종 저장 규칙은 02·00의 확정안에 따른다. [TASK-022](https://app.notion.com/p/429c23fd59898175bd17f6e2e917016b)
 
@@ -58,4 +60,4 @@ Windows 빌드는 `MangGameQA/Builds/M1/MangGameQA.exe`에 생성된다. GUI에�
 
 ## 후속 승인 기준
 
-첫 의뢰는 [STORY-019 v2.1](https://app.notion.com/p/428c23fd5989816192b5f7a72cbf62f5)의 ST-D01-01~04를 사용한다. 미연시 게임 상세 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0) 승인 대기 상태다.
+두 번째 의뢰와 퇴근을 구현할 때 [승인 대본 STORY-023 v2.4](https://app.notion.com/p/429c23fd598981f7bcfcff88c3211c55)의 ST-D01-05~09를 사용한다. 미연시 게임 상세 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0) 승인 대기 상태다.

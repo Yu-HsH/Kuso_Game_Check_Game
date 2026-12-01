@@ -8,6 +8,9 @@ namespace MangGameQA.Story
 {
     public sealed class FirstCaseView : MonoBehaviour
     {
+        internal const string InspectionGuide =
+            "게임을 플레이하며 이상한 부분이 있는지 살펴보세요. 수상한 장면은 C 키로 찍어두세요.";
+
         private static readonly Color Ink = new Color32(53, 37, 54, 255);
         private static readonly Color Paper = new Color32(255, 247, 227, 255);
         private static readonly Color Peach = new Color32(249, 196, 169, 255);
@@ -18,28 +21,32 @@ namespace MangGameQA.Story
         [SerializeField] private TMP_FontAsset font;
         [SerializeField] private Button buttonPrefab;
         [SerializeField] private Texture2D office;
+        [SerializeField] private Texture2D titleArtwork;
         [SerializeField] private Texture2D chief;
         [SerializeField] private Texture2D inspector;
         [SerializeField] private Texture2D developer;
         [SerializeField] private Sprite dialoguePaper;
         [SerializeField] private Sprite nameplate;
-        [SerializeField] private Sprite checklistPaper;
         [SerializeField] private Sprite casePaper;
 
         private RectTransform dialogue;
         private RectTransform desk;
         private RectTransform header;
         private RectTransform stage;
-        private RectTransform checklist;
+        private RectTransform briefingNote;
+        private RectTransform thought;
         private RawImage portrait;
         private TMP_Text pageTitle;
         private TMP_Text nameText;
         private TMP_Text lineText;
+        private TMP_Text thoughtText;
         private TMP_Text actionText;
         private TMP_Text notice;
         private TMP_Text saveNotice;
         private TMP_Text done;
         private Button firstAssignment;
+
+        internal Texture2D TitleArtwork => titleArtwork;
 
         internal RectTransform Initialize(Action advance, Action openFirstAssignment, Action showTitle)
         {
@@ -90,21 +97,26 @@ namespace MangGameQA.Story
             Surface(caption, "Dialogue Paper", 0, 0, 1009, 320, Color.white, dialoguePaper);
             Surface(caption, "Speaker Tab", 43, 2, 248, 58, Color.white, nameplate);
             nameText = Label(caption, "Speaker Name", "", 59, 9, 215, 43, 28, true, TextAlignmentOptions.Midline);
-            lineText = Label(caption, "Dialogue Text", "", 58, 85, 886, 138, 36, false, TextAlignmentOptions.TopLeft);
+            lineText = Label(caption, "Dialogue Text", "", 58, 85, 886, 91, 36, false, TextAlignmentOptions.TopLeft);
             lineText.enableAutoSizing = true;
             lineText.fontSizeMin = 30;
             lineText.fontSizeMax = 36;
+            thought = Layer(caption, "Thought Row", 58, 183, 886, 44);
+            Surface(thought, "Thought Stripe", 0, 5, 3, 33, MutedInk);
+            Label(thought, "Thought Speaker", "QA 속마음", 14, 0, 116, 44, 19, true).color = MutedInk;
+            thoughtText = Label(thought, "QA Thought", "", 138, 0, 748, 44, 25, false);
+            thoughtText.color = MutedInk;
             var next = ButtonAt(caption, "Continue Dialogue", 729, 232, 224, 60, advance);
             actionText = next.GetComponentInChildren<TMP_Text>();
             notice = Label(caption, "Load Error", "", 58, 232, 641, 56, 23, false);
             notice.color = new Color32(145, 49, 49, 255);
 
-            checklist = Layer(dialogue, "Briefing Checklist", 1050, 147, 458, 352);
-            Surface(checklist, "Checklist Paper", 0, 0, 458, 352, Color.white, checklistPaper);
-            Label(checklist, "Checklist Heading", "점검표", 46, 37, 365, 50, 32, true);
-            Label(checklist, "Checklist Items", "이동·점프\n적·구덩이 접촉\n부활 후 상태\n성문 골인",
-                46, 90, 362, 153, 29, false, TextAlignmentOptions.TopLeft);
-            Label(checklist, "Capture Instructions", "C 사진 촬영 · 최대 5장\n1~2장 제출", 46, 259, 369, 58, 24, true);
+            briefingNote = Layer(dialogue, "Briefing Note", 1100, 160, 408, 232);
+            var memo = PaperPanel(briefingNote, "Briefing Paper", 0, 0, 408, 232, Paper);
+            Surface(memo, "Briefing Accent", 0, 0, 404, 7, Gold);
+            Label(memo, "Briefing Heading", "검수 안내", 28, 24, 348, 38, 28, true);
+            Label(memo, "Inspection Guide", InspectionGuide, 28, 78, 348, 126, 25, false,
+                TextAlignmentOptions.TopLeft);
 
             desk = Layer(stage, "Assignments", 190, 207, 1220, 515);
             var deskPaper = PaperPanel(desk, "Assignments Paper", 0, 0, 1220, 515, Paper);
@@ -125,11 +137,13 @@ namespace MangGameQA.Story
             header.gameObject.SetActive(true);
             desk.gameObject.SetActive(false);
             dialogue.gameObject.SetActive(true);
-            checklist.gameObject.SetActive(brief);
+            briefingNote.gameObject.SetActive(brief);
             pageTitle.text = "1일차  ·  " + heading;
             notice.text = "";
             nameText.text = line.speaker == "A" ? "개발자 A" : line.speaker;
             lineText.text = line.text;
+            thoughtText.text = line.thought ?? "";
+            thought.gameObject.SetActive(!string.IsNullOrEmpty(line.thought));
             actionText.text = action;
 
             var (image, crop) = line.speaker switch

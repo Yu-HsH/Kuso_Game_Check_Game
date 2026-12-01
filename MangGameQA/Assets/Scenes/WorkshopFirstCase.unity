@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MangGameQA.Story.FirstCaseController
   workshopPrefab: {fileID: 147812634841569811, guid: 1cba5433a35a9a74e97eb087a0aff292, type: 3}
-  dialogue: {fileID: 4900000, guid: e50c6f7f38e9aec4dbe6ec35350ae4ad, type: 3}
+  dialogue: {fileID: 4900000, guid: 6b9a031861a84c548bf3ef77b354c17e, type: 3}
 --- !u!4 &677396325
 Transform:
   m_ObjectHideFlags: 0

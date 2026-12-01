@@ -15,6 +15,7 @@ namespace MangGameQA.Story
         {
             public string speaker;
             public string text;
+            public string thought;
         }
 
         public Line[] arrival;

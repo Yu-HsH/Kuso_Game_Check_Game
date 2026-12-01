@@ -33,14 +33,35 @@ internal static class FirstCaseBuild
         var settings = new SerializedObject(controller);
         var script = settings.FindProperty("dialogue").objectReferenceValue as TextAsset;
         var view = settings.FindProperty("workshopPrefab").objectReferenceValue as FirstCaseView;
-        if (script == null || view == null || view.GetComponent<Canvas>() == null)
-            throw new InvalidOperationException("First case script or Canvas prefab is missing.");
+        if (script == null || script.name != "STORY-023-v2.4" || view == null || view.GetComponent<Canvas>() == null)
+            throw new InvalidOperationException("Approved v2.4 script or workshop Canvas prefab is missing.");
 
         var story = JsonUtility.FromJson<FirstCaseStory>(script.text);
-        if (story.arrival.Length != 7 || story.briefing.Length != 7 || story.success.Length != 6 ||
-            story.none.Length != 4 || story.wrong.Length != 4)
-            throw new InvalidOperationException("The first case does not contain all approved lines.");
-        Debug.Log("[TASK-017] Workshop scene, Canvas prefab, 28 STORY-019 lines and M1 album verified.");
+        VerifyDialogue(story.arrival, 7, 2);
+        VerifyDialogue(story.briefing, 7, 2);
+        VerifyDialogue(story.success, 6, 1);
+        VerifyDialogue(story.none, 4, 1);
+        VerifyDialogue(story.wrong, 4, 1);
+
+        string[] spoilers = { "부활", "적·구덩이", "죽어보", "가속", "잔상", "x3", "x5", "×3", "×5" };
+        string[] briefing = story.arrival.Concat(story.briefing)
+            .SelectMany(line => new[] { line.text, line.thought ?? "" })
+            .Append(FirstCaseView.InspectionGuide).ToArray();
+        if (briefing.Any(line => spoilers.Any(word => line.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)))
+            throw new InvalidOperationException("Pre-inspection copy contains an acceleration clue.");
+        Debug.Log("[TASK-024] Workshop, 28 approved v2.4 dialogue lines, seven inline thoughts and M1 album verified.");
+    }
+
+    private static void VerifyDialogue(FirstCaseStory.Line[] lines, int lineCount, int thoughtCount)
+    {
+        if (lines == null || lines.Length != lineCount ||
+            lines.Any(line => line == null || string.IsNullOrWhiteSpace(line.text) ||
+                line.speaker is not ("QA" or "A" or "대표")) ||
+            lines.Count(line => !string.IsNullOrEmpty(line.thought)) != thoughtCount ||
+            lines.Any(line => !string.IsNullOrEmpty(line.thought) &&
+                (!line.thought.StartsWith("(", StringComparison.Ordinal) ||
+                 !line.thought.EndsWith(")", StringComparison.Ordinal))))
+            throw new InvalidOperationException("A first-case dialogue or its approved thought is missing or malformed.");
     }
 
     public static void BuildWindows()
@@ -53,6 +74,6 @@ internal static class FirstCaseBuild
             BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException($"First case Windows build failed: {report.summary.result}");
-        Debug.Log($"[TASK-017] Windows first case build succeeded: {path}");
+        Debug.Log($"[TASK-024] Windows first case build succeeded: {path}");
     }
 }
