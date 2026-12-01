@@ -7,6 +7,6 @@ EditorBuildSettings:
   m_Scenes:
   - enabled: 1
     path: Assets/Scenes/M1Platformer.unity
-    guid: b2bbe472e01447d2877f06857e967dda0
+    guid: c8516c88d8f540769c4abeced2c8a97f
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
