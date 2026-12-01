@@ -62,4 +62,10 @@ Windows 빌드는 `MangGameQA/Builds/M1/MangGameQA.exe`에 생성된다. GUI에�
 
 ## 후속 승인 기준
 
-두 번째 의뢰와 퇴근을 구현할 때 [승인 대본 STORY-023 v2.4](https://app.notion.com/p/429c23fd598981f7bcfcff88c3211c55)의 ST-D01-05~09를 사용한다. 미연시 게임 상세 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0) 승인 대기 상태다.
+두 번째 의뢰와 퇴근을 구현할 때 [승인 대본 STORY-023 v2.4](https://app.notion.com/p/429c23fd598981f7bcfcff88c3211c55)의 ST-D01-05~09를 사용한다. M2 기억 버그의 승인 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0)에 있다.
+
+## 두근두근 컴공부 독립 프로토타입
+
+Unity의 **MangGameQA → Play Computing Club VN**으로 독립 씬을 연다. 캐릭터의 질문 뒤 수락이나 거절을 고르고, 결과 대사와 선택별 엔딩 CG를 읽는다. 마지막 CG 대사를 넘기면 암전 후 내레이션, 그다음 **챕터 1 클리어**가 나온다. **검수 마치기**는 독립 VN 타이틀로 돌아간다. 회사 의뢰와 증거 제출 연결은 TASK-028에서 진행한다.
+
+정상 흐름 뒤 **처음부터 다시**에서 직전과 반대 선택을 했을 때만 기억 대사가 나온다. Unity의 `Vn Controller → Memory Bug Enabled`를 끄면 같은 경로도 정상 대사다. Windows 독립 빌드는 `VnBuild.BuildWindows`로 `MangGameQA/Builds/ComputingClubVn/ComputingClubVn.exe`에 생성된다. [TASK-027](https://app.notion.com/p/429c23fd59898183bc0bdc68c1671e21)
