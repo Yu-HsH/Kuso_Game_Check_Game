@@ -8,12 +8,14 @@ namespace MangGameQA.Story
     public sealed class FirstCaseController : MonoBehaviour
     {
         private const string InspectionScenePath = "Assets/Scenes/M1Platformer.unity";
-        private enum Stage { Arrival, Desk, Briefing, Inspecting, Returning, Reaction }
+        private enum Stage { Title, Arrival, Desk, Briefing, Inspecting, Returning, Reaction }
 
         [SerializeField] private FirstCaseView workshopPrefab;
         [SerializeField] private TextAsset dialogue;
 
         private FirstCaseView workshop;
+        private FirstCaseTitle title;
+        private WorkshopSave save;
         private FirstCaseStory story;
         private FirstCaseStory.Line[] lines;
         private M1Platformer platformer;
@@ -21,13 +23,44 @@ namespace MangGameQA.Story
         private Stage stage;
         private int lineIndex;
         private bool caseFinished;
+        private FirstCaseOutcome outcome;
 
         private void Start()
         {
             story = JsonUtility.FromJson<FirstCaseStory>(dialogue.text);
             workshop = Instantiate(workshopPrefab);
-            workshop.Initialize(Advance, OpenFirstAssignment);
-            BeginDialogue(Stage.Arrival, story.arrival);
+            var layout = workshop.Initialize(Advance, OpenFirstAssignment, ShowTitle);
+            save = new WorkshopSave(Application.persistentDataPath);
+            var display = new WorkshopDisplay();
+            display.Apply();
+            title = new FirstCaseTitle(workshop, layout, save, display, StartAt);
+            ShowTitle();
+        }
+
+        private void ShowTitle()
+        {
+            stage = Stage.Title;
+            workshop.ShowTitle();
+            title.Show();
+        }
+
+        private void StartAt(WorkshopProgress progress)
+        {
+            workshop.ShowSaveError(false);
+            caseFinished = progress.checkpoint == WorkshopCheckpoint.Finished;
+            switch (progress.checkpoint)
+            {
+                case WorkshopCheckpoint.BeforeInspection:
+                    BeginDialogue(Stage.Briefing, story.briefing);
+                    break;
+                case WorkshopCheckpoint.Finished:
+                    stage = Stage.Desk;
+                    workshop.ShowDesk(true);
+                    break;
+                default:
+                    BeginDialogue(Stage.Arrival, story.arrival);
+                    break;
+            }
         }
 
         private void BeginDialogue(Stage next, FirstCaseStory.Line[] sequence)
@@ -76,6 +109,8 @@ namespace MangGameQA.Story
             }
             else
             {
+                if (stage == Stage.Reaction)
+                    WriteCheckpoint(WorkshopCheckpoint.Finished, outcome);
                 stage = Stage.Desk;
                 workshop.ShowDesk(caseFinished);
             }
@@ -84,8 +119,14 @@ namespace MangGameQA.Story
         private void OpenFirstAssignment()
         {
             if (stage == Stage.Desk && !caseFinished)
+            {
+                WriteCheckpoint(WorkshopCheckpoint.BeforeInspection);
                 BeginDialogue(Stage.Briefing, story.briefing);
+            }
         }
+
+        private void WriteCheckpoint(WorkshopCheckpoint checkpoint, FirstCaseOutcome? result = null) =>
+            workshop.ShowSaveError(!save.Write(WorkshopProgress.At(checkpoint, result)));
 
         private IEnumerator LoadInspection()
         {
@@ -135,10 +176,11 @@ namespace MangGameQA.Story
 
             stage = Stage.Returning;
             platformer.InspectionFinished -= FinishInspection;
-            StartCoroutine(ReturnToWorkshop(FirstCaseEvidence.Evaluate(evidence)));
+            outcome = FirstCaseEvidence.Evaluate(evidence);
+            StartCoroutine(ReturnToWorkshop());
         }
 
-        private IEnumerator ReturnToWorkshop(FirstCaseOutcome outcome)
+        private IEnumerator ReturnToWorkshop()
         {
             SceneManager.SetActiveScene(gameObject.scene);
             // Wait until the M1 OnGUI event and all textures owned by its album are gone.

@@ -28,6 +28,8 @@ namespace MangGameQA.Story
 
         private RectTransform dialogue;
         private RectTransform desk;
+        private RectTransform header;
+        private RectTransform stage;
         private RectTransform checklist;
         private RawImage portrait;
         private TMP_Text pageTitle;
@@ -35,10 +37,11 @@ namespace MangGameQA.Story
         private TMP_Text lineText;
         private TMP_Text actionText;
         private TMP_Text notice;
+        private TMP_Text saveNotice;
         private TMP_Text done;
         private Button firstAssignment;
 
-        internal void Initialize(Action advance, Action openFirstAssignment)
+        internal RectTransform Initialize(Action advance, Action openFirstAssignment, Action showTitle)
         {
             var canvas = GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -57,7 +60,7 @@ namespace MangGameQA.Story
             input.transform.SetParent(transform, false);
             input.GetComponent<EventSystem>().sendNavigationEvents = false;
 
-            var stage = Layer(transform, "Workshop Stage", 0, 0, 1600, 900);
+            stage = Layer(transform, "Workshop Stage", 0, 0, 1600, 900);
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
             stage.anchoredPosition = Vector2.zero;
 
@@ -68,11 +71,14 @@ namespace MangGameQA.Story
             backdrop.raycastTarget = false;
             Surface(stage, "Backdrop Tint", 0, 0, 1600, 900, new Color(0.20f, 0.12f, 0.20f, 0.12f));
 
-            var header = PaperPanel(stage, "Workshop Header", 48, 30, 1504, 88, Paper);
-            Label(header, "Game Title", "망겜 검수반", 26, 12, 500, 56, 40, true);
-            Surface(header, "Stage Accent", 1049, 21, 4, 41, Gold);
-            pageTitle = Label(header, "Stage Title", "1일차", 1070, 12, 403, 56, 29, true,
+            var headerPaper = PaperPanel(stage, "Workshop Header", 48, 30, 1504, 88, Paper);
+            header = (RectTransform)headerPaper.parent;
+            Label(headerPaper, "Game Title", "망겜 검수반", 26, 12, 500, 56, 40, true);
+            Surface(headerPaper, "Stage Accent", 1049, 21, 4, 41, Gold);
+            pageTitle = Label(headerPaper, "Stage Title", "1일차", 1070, 12, 403, 56, 29, true,
                 TextAlignmentOptions.MidlineRight);
+            saveNotice = Label(headerPaper, "Workshop Save Notice", "", 530, 12, 509, 56, 23, true);
+            saveNotice.color = new Color32(145, 49, 49, 255);
 
             dialogue = Layer(stage, "Dialogue", 0, 0, 1600, 900);
             var pictureFrame = PaperPanel(dialogue, "Speaker Portrait", 74, 158, 428, 499, Paper);
@@ -109,10 +115,14 @@ namespace MangGameQA.Story
             done = Label(first, "First Assignment Status", "검수 완료", 39, 246, 420, 65, 30, true);
 
             AssignmentCard(deskPaper, "Second Assignment", 628, "후속 의뢰", "두근두근 컴공부", "연애 시뮬레이션", Lavender);
+            var titleButton = ButtonAt(desk, "Return to Title", 868, 535, 352, 60, showTitle);
+            titleButton.GetComponentInChildren<TMP_Text>().text = "타이틀로";
+            return stage;
         }
 
         internal void ShowDialogue(FirstCaseStory.Line line, string heading, string action, bool brief)
         {
+            header.gameObject.SetActive(true);
             desk.gameObject.SetActive(false);
             dialogue.gameObject.SetActive(true);
             checklist.gameObject.SetActive(brief);
@@ -140,6 +150,7 @@ namespace MangGameQA.Story
 
         internal void ShowDesk(bool completed)
         {
+            header.gameObject.SetActive(true);
             dialogue.gameObject.SetActive(false);
             desk.gameObject.SetActive(true);
             pageTitle.text = "1일차  ·  작업실";
@@ -148,6 +159,16 @@ namespace MangGameQA.Story
         }
 
         internal void ShowNotice(string message) => notice.text = message;
+
+        internal void ShowTitle()
+        {
+            header.gameObject.SetActive(false);
+            desk.gameObject.SetActive(false);
+            dialogue.gameObject.SetActive(false);
+        }
+
+        internal void ShowSaveError(bool failed) =>
+            saveNotice.text = failed ? "진행 기록을 저장할 수 없습니다." : "";
 
         private RectTransform AssignmentCard(Transform parent, string name, float x,
             string order, string title, string genre, Color accent)
@@ -161,7 +182,7 @@ namespace MangGameQA.Story
             return card;
         }
 
-        private Button ButtonAt(Transform parent, string name, float x, float y, float width, float height, Action click)
+        internal Button ButtonAt(Transform parent, string name, float x, float y, float width, float height, Action click)
         {
             var button = Instantiate(buttonPrefab, parent);
             button.name = name;
@@ -170,7 +191,7 @@ namespace MangGameQA.Story
             return button;
         }
 
-        private TMP_Text Label(Transform parent, string name, string value, float x, float y,
+        internal TMP_Text Label(Transform parent, string name, string value, float x, float y,
             float width, float height, float size, bool bold, TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft)
         {
             var rect = Layer(parent, name, x, y, width, height);
@@ -186,14 +207,14 @@ namespace MangGameQA.Story
             return label;
         }
 
-        private static RectTransform PaperPanel(Transform parent, string name, float x, float y,
+        internal static RectTransform PaperPanel(Transform parent, string name, float x, float y,
             float width, float height, Color color)
         {
             var border = Surface(parent, name, x, y, width, height, Ink);
             return Surface(border, name + " Fill", 2, 2, width - 4, height - 4, color);
         }
 
-        private static RectTransform Surface(Transform parent, string name, float x, float y,
+        internal static RectTransform Surface(Transform parent, string name, float x, float y,
             float width, float height, Color color, Sprite sprite = null)
         {
             var rect = Layer(parent, name, x, y, width, height);
@@ -204,7 +225,7 @@ namespace MangGameQA.Story
             return rect;
         }
 
-        private static RectTransform Layer(Transform parent, string name, float x, float y, float width, float height)
+        internal static RectTransform Layer(Transform parent, string name, float x, float y, float width, float height)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.SetParent(parent, false);
