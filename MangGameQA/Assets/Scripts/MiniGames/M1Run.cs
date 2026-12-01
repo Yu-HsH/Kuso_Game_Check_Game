@@ -15,8 +15,9 @@ namespace MangGameQA.Platformer
         public const float EnemyHalfWidth = 0.24f;
         public const float EnemyHeight = 0.76f;
 
-        private const float JumpSpeed = 7.6f;
-        private const float Gravity = 22f;
+        // Tuned with the 20 ms step for a 2.62 u rise and 0.68 s on level ground.
+        private const float JumpSpeed = 16.1f;
+        private const float Gravity = 46.6f;
         private const float FallingDeathY = -4f;
         private const float EnemySpeed = 1.2f;
         private const float ChaseRange = 12f;

@@ -6,6 +6,8 @@ namespace MangGameQA.Platformer
         public const float Length = 180f;
         public const float GateStart = 174f;
         public const float GateHeight = 4f;
+        private const float LedgeHeight = 1f;
+        private const float CoinClearance = 0.7f;
 
         public static readonly Surface[] Solids =
         {
@@ -13,8 +15,8 @@ namespace MangGameQA.Platformer
             new Surface(79.4f, 96f, 0f, -6f),
             new Surface(97.6f, 141f, 0f, -6f),
             new Surface(142.6f, Length, 0f, -6f),
-            new Surface(23f, 27f, 0.5f, 0f),
-            new Surface(85f, 90f, 0.5f, 0f)
+            new Surface(23f, 27f, LedgeHeight, 0f),
+            new Surface(85f, 90f, LedgeHeight, 0f)
         };
 
         public static readonly EnemyStart[] Enemies =
@@ -25,8 +27,8 @@ namespace MangGameQA.Platformer
 
         public static readonly Coin[] Coins =
         {
-            new Coin(12f), new Coin(26f, 1.2f), new Coin(70f),
-            new Coin(87f, 1.2f), new Coin(107f), new Coin(135f),
+            new Coin(12f), new Coin(26f, LedgeHeight + CoinClearance), new Coin(70f),
+            new Coin(87f, LedgeHeight + CoinClearance), new Coin(107f), new Coin(135f),
             new Coin(155f), new Coin(167f)
         };
 
@@ -53,7 +55,7 @@ namespace MangGameQA.Platformer
 
         public readonly struct Coin
         {
-            public Coin(float x, float y = 0.7f) => (X, Y) = (x, y);
+            public Coin(float x, float y = CoinClearance) => (X, Y) = (x, y);
 
             public float X { get; }
             public float Y { get; }

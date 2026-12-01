@@ -14,9 +14,11 @@ void AdvanceUntil(M1Run run, Func<bool> stop, int limit, int direction)
     Check(stop(), $"Timed out at x={run.X:F2} in {run.Phase}");
 }
 
-void DriveCourse(M1Run run, bool jumpFirstPit = true)
+void DriveCourse(M1Run run, bool jumpFirstPit = true, bool requireLedgeLandings = false)
 {
     float[] edges = jumpFirstPit ? new[] { 23f, 78f, 85f, 96f, 141f } : new[] { 23f };
+    var ledges = Array.FindAll(M1Course.Solids, surface => surface.Top > 0f);
+    int landedLedges = 0;
     for (int i = 0; i < 4000 && run.Phase == RunPhase.Playing; i++)
     {
         bool jump = false;
@@ -33,11 +35,31 @@ void DriveCourse(M1Run run, bool jumpFirstPit = true)
                 jump |= run.X >= edge - (0.35f + pace * 0.02f) && run.X < edge;
         }
 
-        run.Step(1, jump);
+        int direction = 1;
+        if (requireLedgeLandings && landedLedges < ledges.Length)
+        {
+            var ledge = ledges[landedLedges];
+            if (run.X >= ledge.Left && run.X < ledge.Right)
+            {
+                if (run.Grounded && run.Y > 0f)
+                {
+                    Check(Math.Abs(run.Y - 1f) < 0.001f, $"Ledge at x={ledge.Left:F1} must land at 1u");
+                    landedLedges++;
+                }
+                else if (!run.Grounded && run.X >= ledge.Left + 1f)
+                {
+                    direction = 0;
+                }
+            }
+        }
+
+        run.Step(direction, jump);
     }
 
     RunPhase expected = jumpFirstPit ? RunPhase.Cleared : RunPhase.Respawning;
     Check(run.Phase == expected, $"Route stopped at x={run.X:F2}, y={run.Y:F2}, {run.Phase}");
+    if (requireLedgeLandings)
+        Check(landedLedges == 2, $"Landed on {landedLedges} ledges at {run.SpeedMultiplier}x");
 }
 
 void HitRedEnemy(M1Run run)
@@ -53,18 +75,46 @@ void HitRedEnemy(M1Run run)
     Check(run.X >= 39f && run.X < 53f, "Enemy contact before the first pit");
 }
 
+void VerifyFlatJump(M1Run run)
+{
+    float startX = run.X;
+    int tick = run.ElapsedTicks;
+    run.Step(1, true);
+    float peak = run.Y;
+    while (!run.Grounded && run.ElapsedTicks - tick < 60)
+    {
+        run.Step(1, run.ElapsedTicks - tick == 3);
+        peak = Math.Max(peak, run.Y);
+    }
+
+    float airtime = (run.ElapsedTicks - tick) * M1Run.StepSeconds;
+    float travel = run.X - startX;
+    Console.WriteLine($"{run.SpeedMultiplier}x jump: {peak:F4}u peak, {airtime:F2}s airtime, {travel:F2}u travel");
+    Check(run.Grounded && run.Y == 0f && Math.Abs(peak - 2.62f) < 0.03f, "Flat jump apex and landing");
+    Check(Math.Abs(airtime - 0.68f) < 0.001f, "Flat jump airtime");
+    Check(Math.Abs(travel - 3.5f * run.SpeedMultiplier * 0.68f) < 0.005f, "Flat jump horizontal distance");
+}
+
 var normal = new M1Run(false);
 normal.Step(-1, false);
 Check(normal.X < M1Course.StartX, "Left movement");
-normal.Step(0, true);
-float firstJump = normal.Y;
-for (int i = 0; i < 50; i++)
-    normal.Step(0, i == 2);
-Check(firstJump > 0f && normal.Grounded && normal.Y == 0f, "Jump and landing");
+VerifyFlatJump(normal);
 normal.Restart();
 DriveCourse(normal);
 Check(normal.Lives == 3 && normal.SpeedMultiplier == 1 && normal.CoinCount > 0, "Deathless route");
 Console.WriteLine($"PASS 1x deathless route, {normal.ElapsedTicks * M1Run.StepSeconds:F2} s of scripted input, {normal.CoinCount} coins");
+normal.Restart();
+DriveCourse(normal, requireLedgeLandings: true);
+Check(normal.Lives == 3 && normal.HasCoin(1) && normal.HasCoin(3), "1x landing and collecting both ledge coins");
+Console.WriteLine("PASS 1x landing on both 1u ledges and collecting their coins");
+
+var onceRespawned = new M1Run(true);
+HitRedEnemy(onceRespawned);
+AdvanceUntil(onceRespawned, () => onceRespawned.Phase == RunPhase.Playing, 31, 0);
+VerifyFlatJump(onceRespawned);
+DriveCourse(onceRespawned, requireLedgeLandings: true);
+Check(onceRespawned.Lives == 2 && onceRespawned.SpeedMultiplier == 3, "3x course and gate");
+Console.WriteLine("PASS 3x both ledge landings, gaps and gate");
 
 var accelerated = new M1Run(true);
 for (int death = 1; death <= 2; death++)
@@ -78,9 +128,10 @@ for (int death = 1; death <= 2; death++)
     accelerated.Step(1, false);
     Check(Math.Abs(accelerated.HorizontalSpeed - M1Run.BaseSpeed * accelerated.SpeedMultiplier) < 0.01f, "Measured horizontal speed");
 }
-DriveCourse(accelerated);
+VerifyFlatJump(accelerated);
+DriveCourse(accelerated, requireLedgeLandings: true);
 Check(accelerated.Lives == 1 && accelerated.SpeedMultiplier == 5, "5x course and gate");
-Console.WriteLine("PASS 3x/5x actual displacement, 2/5 ghosts, 5x obstacle route and gate");
+Console.WriteLine("PASS 3x/5x actual displacement, 2/5 ghosts, 5x both ledge landings, gaps and gate");
 
 accelerated.Restart();
 for (int death = 1; death <= 3; death++)

@@ -49,14 +49,18 @@ namespace MangGameQA.Platformer
             Sprite grass = Load("TILE_grass_top_16");
             Sprite dirt = Load("TILE_dirt_16");
             Sprite ledge = Load("TILE_platform_16");
+            const float capHeight = 0.5f;
             foreach (var solid in M1Course.Solids)
             {
                 float width = solid.Right - solid.Left;
                 float x = (solid.Left + solid.Right) / 2f;
                 bool raised = solid.Top > 0f;
-                Tile(terrain, raised ? "Step" : "Grass", raised ? ledge : grass, x, solid.Top - 0.25f, width, 0.5f, 1);
-                if (!raised)
-                    Tile(terrain, "Dirt", dirt, x, -3.25f, width, 5.5f, 0);
+                Tile(terrain, raised ? "Step" : "Grass", raised ? ledge : grass,
+                    x, solid.Top - capHeight / 2f, width, capHeight, 1);
+                // The ledge cap has transparent padding; fill behind it up to the solid top.
+                float bodyHeight = solid.Top - solid.Bottom - (raised ? 0f : capHeight);
+                if (bodyHeight > 0f)
+                    Tile(terrain, "Dirt", dirt, x, solid.Bottom + bodyHeight / 2f, width, bodyHeight, 0);
             }
 
             var gate = Make(scenery, "Castle gate", Load("OBJ_goal_arch_48x64"), 2);
