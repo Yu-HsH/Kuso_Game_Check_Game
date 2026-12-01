@@ -1,0 +1,2301 @@
+fileFormatVersion: 2
+guid: b79179f0a9d4308418c814e43fcd3f86
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2255661072257304530
+    second: CHAR_QA_expression_sheet_0
+  - first:
+      213: 1160729965988304791
+    second: CHAR_QA_expression_sheet_1
+  - first:
+      213: 8380968124077685218
+    second: CHAR_QA_expression_sheet_2
+  - first:
+      213: 8476267256875315047
+    second: CHAR_QA_expression_sheet_3
+  - first:
+      213: -7885712877844743853
+    second: CHAR_QA_expression_sheet_4
+  - first:
+      213: -2068743653794854006
+    second: CHAR_QA_expression_sheet_5
+  - first:
+      213: -7374325151046780666
+    second: CHAR_QA_expression_sheet_6
+  - first:
+      213: 4748621081776765026
+    second: CHAR_QA_expression_sheet_7
+  - first:
+      213: -7657957277076800552
+    second: CHAR_QA_expression_sheet_8
+  - first:
+      213: -2631983850983812640
+    second: CHAR_QA_expression_sheet_9
+  - first:
+      213: -5357937684571255556
+    second: CHAR_QA_expression_sheet_10
+  - first:
+      213: 7148543507420423593
+    second: CHAR_QA_expression_sheet_11
+  - first:
+      213: -4935101495691659129
+    second: CHAR_QA_expression_sheet_12
+  - first:
+      213: 5936552545061391584
+    second: CHAR_QA_expression_sheet_13
+  - first:
+      213: 4557243576507170047
+    second: CHAR_QA_expression_sheet_14
+  - first:
+      213: -1347033091694220574
+    second: CHAR_QA_expression_sheet_15
+  - first:
+      213: -1930449879577743323
+    second: CHAR_QA_expression_sheet_16
+  - first:
+      213: -455790232889133838
+    second: CHAR_QA_expression_sheet_17
+  - first:
+      213: -8900228178032350524
+    second: CHAR_QA_expression_sheet_18
+  - first:
+      213: 958249710369726167
+    second: CHAR_QA_expression_sheet_19
+  - first:
+      213: 7125269091170909451
+    second: CHAR_QA_expression_sheet_20
+  - first:
+      213: 4640561947597784461
+    second: CHAR_QA_expression_sheet_21
+  - first:
+      213: 6300673103427603974
+    second: CHAR_QA_expression_sheet_22
+  - first:
+      213: -5662132022692440852
+    second: CHAR_QA_expression_sheet_23
+  - first:
+      213: 7379273339486177348
+    second: CHAR_QA_expression_sheet_24
+  - first:
+      213: 5622012895666022631
+    second: CHAR_QA_expression_sheet_25
+  - first:
+      213: 5283106864075484025
+    second: CHAR_QA_expression_sheet_26
+  - first:
+      213: 9191004337481185564
+    second: CHAR_QA_expression_sheet_27
+  - first:
+      213: -9142047260997152604
+    second: CHAR_QA_expression_sheet_28
+  - first:
+      213: 892158027179576303
+    second: CHAR_QA_expression_sheet_29
+  - first:
+      213: -8823045066382976326
+    second: CHAR_QA_expression_sheet_30
+  - first:
+      213: 1323925250104969817
+    second: CHAR_QA_expression_sheet_31
+  - first:
+      213: -6037266836922639126
+    second: CHAR_QA_expression_sheet_32
+  - first:
+      213: -9109401285006232866
+    second: CHAR_QA_expression_sheet_33
+  - first:
+      213: -1548440801952377984
+    second: CHAR_QA_expression_sheet_34
+  - first:
+      213: -1600078586935979129
+    second: CHAR_QA_expression_sheet_35
+  - first:
+      213: -6587293437954527753
+    second: CHAR_QA_expression_sheet_36
+  - first:
+      213: 2902232098596942605
+    second: CHAR_QA_expression_sheet_37
+  - first:
+      213: -3870078249644080953
+    second: CHAR_QA_expression_sheet_38
+  - first:
+      213: -820925707685689051
+    second: CHAR_QA_expression_sheet_39
+  - first:
+      213: 5250571360489445984
+    second: CHAR_QA_expression_sheet_40
+  - first:
+      213: -9078018104615409182
+    second: CHAR_QA_expression_sheet_41
+  - first:
+      213: -3303622729919287041
+    second: CHAR_QA_expression_sheet_42
+  - first:
+      213: -3319861869360463698
+    second: CHAR_QA_expression_sheet_43
+  - first:
+      213: -2437494699686103239
+    second: CHAR_QA_expression_sheet_44
+  - first:
+      213: -1006786493342734070
+    second: CHAR_QA_expression_sheet_45
+  - first:
+      213: -6303710946826454306
+    second: CHAR_QA_expression_sheet_46
+  - first:
+      213: 8131955750037457068
+    second: CHAR_QA_expression_sheet_47
+  - first:
+      213: -1936252703891103252
+    second: CHAR_QA_expression_sheet_48
+  - first:
+      213: 6419797761160300563
+    second: CHAR_QA_expression_sheet_49
+  - first:
+      213: 726221764923357814
+    second: CHAR_QA_expression_sheet_50
+  - first:
+      213: 6221287512385181286
+    second: CHAR_QA_expression_sheet_51
+  - first:
+      213: 2642021513000690112
+    second: CHAR_QA_expression_sheet_52
+  - first:
+      213: 524903126175464734
+    second: CHAR_QA_expression_sheet_53
+  - first:
+      213: -6956675878057681633
+    second: CHAR_QA_expression_sheet_54
+  - first:
+      213: 4969970115914344762
+    second: CHAR_QA_expression_sheet_55
+  - first:
+      213: -7583484968187225629
+    second: CHAR_QA_expression_sheet_56
+  - first:
+      213: -3426843586817161911
+    second: CHAR_QA_expression_sheet_57
+  - first:
+      213: -2364698196407275293
+    second: CHAR_QA_expression_sheet_58
+  - first:
+      213: -6761810735698864366
+    second: CHAR_QA_expression_sheet_59
+  - first:
+      213: 6870884929020601340
+    second: CHAR_QA_expression_sheet_60
+  - first:
+      213: 5469969372746151095
+    second: CHAR_QA_expression_sheet_61
+  - first:
+      213: 8639606769098975801
+    second: CHAR_QA_expression_sheet_62
+  - first:
+      213: -7537993021521473216
+    second: CHAR_QA_expression_sheet_63
+  - first:
+      213: -6348811591639915667
+    second: CHAR_QA_expression_sheet_64
+  - first:
+      213: -5757354537773149614
+    second: CHAR_QA_expression_sheet_65
+  - first:
+      213: -7466048851469462306
+    second: CHAR_QA_expression_sheet_66
+  - first:
+      213: -1323267903680774572
+    second: CHAR_QA_expression_sheet_67
+  - first:
+      213: -4328039438328422990
+    second: CHAR_QA_expression_sheet_68
+  - first:
+      213: -6401742677184142974
+    second: CHAR_QA_expression_sheet_69
+  - first:
+      213: 3146947562331567073
+    second: CHAR_QA_expression_sheet_70
+  - first:
+      213: -4320571511510484164
+    second: CHAR_QA_expression_sheet_71
+  - first:
+      213: -5410263597835012697
+    second: CHAR_QA_expression_sheet_72
+  - first:
+      213: -2039936883837223916
+    second: CHAR_QA_expression_sheet_73
+  - first:
+      213: 5633977946994639086
+    second: CHAR_QA_expression_sheet_74
+  - first:
+      213: -5797513218926957223
+    second: CHAR_QA_expression_sheet_75
+  - first:
+      213: -1619065491631346285
+    second: CHAR_QA_expression_sheet_76
+  - first:
+      213: -6456859979559393153
+    second: CHAR_QA_expression_sheet_77
+  - first:
+      213: 7070779966010344944
+    second: CHAR_QA_expression_sheet_78
+  - first:
+      213: 7006748430588577905
+    second: CHAR_QA_expression_sheet_79
+  - first:
+      213: 8404790028002164893
+    second: CHAR_QA_expression_sheet_80
+  - first:
+      213: -1210928769251932062
+    second: CHAR_QA_expression_sheet_81
+  - first:
+      213: -7364323089259504819
+    second: CHAR_QA_expression_sheet_82
+  - first:
+      213: -4591791754081869880
+    second: CHAR_QA_expression_sheet_83
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 456
+        height: 1086
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e283d6ea43842b0e0800000000000000
+      internalID: -2255661072257304530
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 534
+        width: 458
+        height: 522
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79752e611cdbb1010800000000000000
+      internalID: 1160729965988304791
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 1043
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e9b585ca1e2f4470800000000000000
+      internalID: 8380968124077685218
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 1038
+        width: 36
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76fe3533920c1a570800000000000000
+      internalID: 8476267256875315047
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 1040
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 359375bfae1509290800000000000000
+      internalID: -7885712877844743853
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 915
+        y: 500
+        width: 516
+        height: 562
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8bc6388b985a43e0800000000000000
+      internalID: -2068743653794854006
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 1042
+        width: 69
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 609b0a1985229a990800000000000000
+      internalID: -7374325151046780666
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 1004
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2683c30f6bd76e140800000000000000
+      internalID: 4748621081776765026
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 967
+        width: 46
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8db38ba1e6879b590800000000000000
+      internalID: -7657957277076800552
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 915
+        y: 973
+        width: 21
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e19b83e1a0597bd0800000000000000
+      internalID: -2631983850983812640
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 969
+        y: 959
+        width: 70
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfc837e3018c4a5b0800000000000000
+      internalID: -5357937684571255556
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 962
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a52835027ab43360800000000000000
+      internalID: 7148543507420423593
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 949
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 788bcc2465ff28bb0800000000000000
+      internalID: -4935101495691659129
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 890
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ec43d6261fd26250800000000000000
+      internalID: 5936552545061391584
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 861
+        width: 26
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffcf3a433e49e3f30800000000000000
+      internalID: 4557243576507170047
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 870
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2eaaedc3a806e4de0800000000000000
+      internalID: -1347033091694220574
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 836
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 520b21fff0aa535e0800000000000000
+      internalID: -1930449879577743323
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 805
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f4fc84b235bca9f0800000000000000
+      internalID: -455790232889133838
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_18
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 795
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4caa574a0a90c7480800000000000000
+      internalID: -8900228178032350524
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_19
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 730
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7de55b8d8036c4d00800000000000000
+      internalID: 958249710369726167
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_20
+      rect:
+        serializedVersion: 2
+        x: 935
+        y: 741
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0dff44bc7a02e260800000000000000
+      internalID: 7125269091170909451
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_21
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 704
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d85c2cc2186966040800000000000000
+      internalID: 4640561947597784461
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_22
+      rect:
+        serializedVersion: 2
+        x: 1378
+        y: 694
+        width: 15
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60e09af1ecc707750800000000000000
+      internalID: 6300673103427603974
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_23
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 629
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce49d04bce01c61b0800000000000000
+      internalID: -5662132022692440852
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_24
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 611
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44885945102786660800000000000000
+      internalID: 7379273339486177348
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_25
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 605
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e8a6d021f6650e40800000000000000
+      internalID: 5622012895666022631
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_26
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 552
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97ba5a7a3bd515940800000000000000
+      internalID: 5283106864075484025
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_27
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 552
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c19f3a8bfb10d8f70800000000000000
+      internalID: 9191004337481185564
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_28
+      rect:
+        serializedVersion: 2
+        x: 929
+        y: 532
+        width: 21
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a09e68e37ce02180800000000000000
+      internalID: -9142047260997152604
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_29
+      rect:
+        serializedVersion: 2
+        x: 1118
+        y: 550
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feb4d85bff4916c00800000000000000
+      internalID: 892158027179576303
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_30
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 528
+        width: 11
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abadaf4324f3e8580800000000000000
+      internalID: -8823045066382976326
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_31
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 540
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95a4da120078f5210800000000000000
+      internalID: 1323925250104969817
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_32
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 554
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aecdaf27cc1573ca0800000000000000
+      internalID: -6037266836922639126
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_33
+      rect:
+        serializedVersion: 2
+        x: 1349
+        y: 534
+        width: 30
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed277b28bc7e49180800000000000000
+      internalID: -9109401285006232866
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_34
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 536
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08358eb6b45d28ae0800000000000000
+      internalID: -1548440801952377984
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_35
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 0
+        width: 476
+        height: 541
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 783d8f4b0016bc9e0800000000000000
+      internalID: -1600078586935979129
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_36
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 518
+        width: 23
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fd6577e48b3594a0800000000000000
+      internalID: -6587293437954527753
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_37
+      rect:
+        serializedVersion: 2
+        x: 949
+        y: 516
+        width: 35
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d037b9c87bcc64820800000000000000
+      internalID: 2902232098596942605
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_38
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 532
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c0cff42658ba4ac0800000000000000
+      internalID: -3870078249644080953
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_39
+      rect:
+        serializedVersion: 2
+        x: 1276
+        y: 514
+        width: 14
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52988661b6c7b94f0800000000000000
+      internalID: -820925707685689051
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_40
+      rect:
+        serializedVersion: 2
+        x: 1321
+        y: 530
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06a10d965d6cdd840800000000000000
+      internalID: 5250571360489445984
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_41
+      rect:
+        serializedVersion: 2
+        x: 937
+        y: 15
+        width: 494
+        height: 520
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e965d991a6640280800000000000000
+      internalID: -9078018104615409182
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_42
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 518
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff0314761ac2722d0800000000000000
+      internalID: -3303622729919287041
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_43
+      rect:
+        serializedVersion: 2
+        x: 987
+        y: 522
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea0c76d183b7de1d0800000000000000
+      internalID: -3319861869360463698
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_44
+      rect:
+        serializedVersion: 2
+        x: 1005
+        y: 522
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 937ff4b2c774c2ed0800000000000000
+      internalID: -2437494699686103239
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_45
+      rect:
+        serializedVersion: 2
+        x: 1384
+        y: 509
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0925abb40d2702f0800000000000000
+      internalID: -1006786493342734070
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_46
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 507
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edafaa7da48b488a0800000000000000
+      internalID: -6303710946826454306
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_47
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 512
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca88d227ba28ad070800000000000000
+      internalID: 8131955750037457068
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_48
+      rect:
+        serializedVersion: 2
+        x: 1351
+        y: 493
+        width: 18
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce16e2dac6c0125e0800000000000000
+      internalID: -1936252703891103252
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_49
+      rect:
+        serializedVersion: 2
+        x: 1357
+        y: 487
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 318cecbdc04b71950800000000000000
+      internalID: 6419797761160300563
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_50
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 395
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67af966f8de041a00800000000000000
+      internalID: 726221764923357814
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_51
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 339
+        width: 8
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 666da4dd704765650800000000000000
+      internalID: 6221287512385181286
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_52
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 319
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c1a85b61985aa420800000000000000
+      internalID: 2642021513000690112
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_53
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 317
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1d3e29bc94d84700800000000000000
+      internalID: 524903126175464734
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_54
+      rect:
+        serializedVersion: 2
+        x: 1265
+        y: 255
+        width: 120
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1dd7de952ce47f90800000000000000
+      internalID: -6956675878057681633
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_55
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 66
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a39a1670d71e8f440800000000000000
+      internalID: 4969970115914344762
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_56
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 72
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e99fa7b99c02c690800000000000000
+      internalID: -7583484968187225629
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_57
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 64
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94500faf9e76170d0800000000000000
+      internalID: -3426843586817161911
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_58
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 34
+        width: 33
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e03322e487ee2fd0800000000000000
+      internalID: -2364698196407275293
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_59
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 48
+        width: 37
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2171f3426f83922a0800000000000000
+      internalID: -6761810735698864366
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_60
+      rect:
+        serializedVersion: 2
+        x: 897
+        y: 56
+        width: 37
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf3abde70794a5f50800000000000000
+      internalID: 6870884929020601340
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_61
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 33
+        width: 35
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b4fcc2d92c39eb40800000000000000
+      internalID: 5469969372746151095
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_62
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 27
+        width: 20
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93a6437f49c06e770800000000000000
+      internalID: 8639606769098975801
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_63
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 53
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 041d6d0f84ba36790800000000000000
+      internalID: -7537993021521473216
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_64
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 37
+        width: 18
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d63ab6eae7d74e7a0800000000000000
+      internalID: -6348811591639915667
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_65
+      rect:
+        serializedVersion: 2
+        x: 810
+        y: 43
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2525c0a3d84c910b0800000000000000
+      internalID: -5757354537773149614
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_66
+      rect:
+        serializedVersion: 2
+        x: 1106
+        y: 48
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed4137c5024436890800000000000000
+      internalID: -7466048851469462306
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_67
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 46
+        width: 29
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45e7e624adec2ade0800000000000000
+      internalID: -1323267903680774572
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_68
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 35
+        width: 40
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bd9d80df07bfe3c0800000000000000
+      internalID: -4328039438328422990
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_69
+      rect:
+        serializedVersion: 2
+        x: 1247
+        y: 0
+        width: 47
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2812bf6f3f07827a0800000000000000
+      internalID: -6401742677184142974
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_70
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 15
+        width: 42
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e3fd8b72243cab20800000000000000
+      internalID: 3146947562331567073
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_71
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 37
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3bbeb50a1f3a04c0800000000000000
+      internalID: -4320571511510484164
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_72
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 19
+        width: 22
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a531dd2ce1eae4b0800000000000000
+      internalID: -5410263597835012697
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_73
+      rect:
+        serializedVersion: 2
+        x: 985
+        y: 29
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41c3aa25630b0b3e0800000000000000
+      internalID: -2039936883837223916
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_74
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 37
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee0000bb719ef2e40800000000000000
+      internalID: 5633977946994639086
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_75
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 23
+        width: 20
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95d2a35a1781b8fa0800000000000000
+      internalID: -5797513218926957223
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_76
+      rect:
+        serializedVersion: 2
+        x: 1392
+        y: 39
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39d6837738ce789e0800000000000000
+      internalID: -1619065491631346285
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_77
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 21
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f782de9fe00a466a0800000000000000
+      internalID: -6456859979559393153
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_78
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 21
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f5cefe9ae4702260800000000000000
+      internalID: 7070779966010344944
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_79
+      rect:
+        serializedVersion: 2
+        x: 907
+        y: 18
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17802c30398fc3160800000000000000
+      internalID: 7006748430588577905
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_80
+      rect:
+        serializedVersion: 2
+        x: 995
+        y: 23
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9080deffffc3a470800000000000000
+      internalID: 8404790028002164893
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_81
+      rect:
+        serializedVersion: 2
+        x: 1134
+        y: 25
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 268007c33bae13fe0800000000000000
+      internalID: -1210928769251932062
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_82
+      rect:
+        serializedVersion: 2
+        x: 1144
+        y: 25
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4bda7d0b2bacc990800000000000000
+      internalID: -7364323089259504819
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHAR_QA_expression_sheet_83
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 9
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cfd16f5abda640c0800000000000000
+      internalID: -4591791754081869880
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      CHAR_QA_expression_sheet_0: -2255661072257304530
+      CHAR_QA_expression_sheet_1: 1160729965988304791
+      CHAR_QA_expression_sheet_10: -5357937684571255556
+      CHAR_QA_expression_sheet_11: 7148543507420423593
+      CHAR_QA_expression_sheet_12: -4935101495691659129
+      CHAR_QA_expression_sheet_13: 5936552545061391584
+      CHAR_QA_expression_sheet_14: 4557243576507170047
+      CHAR_QA_expression_sheet_15: -1347033091694220574
+      CHAR_QA_expression_sheet_16: -1930449879577743323
+      CHAR_QA_expression_sheet_17: -455790232889133838
+      CHAR_QA_expression_sheet_18: -8900228178032350524
+      CHAR_QA_expression_sheet_19: 958249710369726167
+      CHAR_QA_expression_sheet_2: 8380968124077685218
+      CHAR_QA_expression_sheet_20: 7125269091170909451
+      CHAR_QA_expression_sheet_21: 4640561947597784461
+      CHAR_QA_expression_sheet_22: 6300673103427603974
+      CHAR_QA_expression_sheet_23: -5662132022692440852
+      CHAR_QA_expression_sheet_24: 7379273339486177348
+      CHAR_QA_expression_sheet_25: 5622012895666022631
+      CHAR_QA_expression_sheet_26: 5283106864075484025
+      CHAR_QA_expression_sheet_27: 9191004337481185564
+      CHAR_QA_expression_sheet_28: -9142047260997152604
+      CHAR_QA_expression_sheet_29: 892158027179576303
+      CHAR_QA_expression_sheet_3: 8476267256875315047
+      CHAR_QA_expression_sheet_30: -8823045066382976326
+      CHAR_QA_expression_sheet_31: 1323925250104969817
+      CHAR_QA_expression_sheet_32: -6037266836922639126
+      CHAR_QA_expression_sheet_33: -9109401285006232866
+      CHAR_QA_expression_sheet_34: -1548440801952377984
+      CHAR_QA_expression_sheet_35: -1600078586935979129
+      CHAR_QA_expression_sheet_36: -6587293437954527753
+      CHAR_QA_expression_sheet_37: 2902232098596942605
+      CHAR_QA_expression_sheet_38: -3870078249644080953
+      CHAR_QA_expression_sheet_39: -820925707685689051
+      CHAR_QA_expression_sheet_4: -7885712877844743853
+      CHAR_QA_expression_sheet_40: 5250571360489445984
+      CHAR_QA_expression_sheet_41: -9078018104615409182
+      CHAR_QA_expression_sheet_42: -3303622729919287041
+      CHAR_QA_expression_sheet_43: -3319861869360463698
+      CHAR_QA_expression_sheet_44: -2437494699686103239
+      CHAR_QA_expression_sheet_45: -1006786493342734070
+      CHAR_QA_expression_sheet_46: -6303710946826454306
+      CHAR_QA_expression_sheet_47: 8131955750037457068
+      CHAR_QA_expression_sheet_48: -1936252703891103252
+      CHAR_QA_expression_sheet_49: 6419797761160300563
+      CHAR_QA_expression_sheet_5: -2068743653794854006
+      CHAR_QA_expression_sheet_50: 726221764923357814
+      CHAR_QA_expression_sheet_51: 6221287512385181286
+      CHAR_QA_expression_sheet_52: 2642021513000690112
+      CHAR_QA_expression_sheet_53: 524903126175464734
+      CHAR_QA_expression_sheet_54: -6956675878057681633
+      CHAR_QA_expression_sheet_55: 4969970115914344762
+      CHAR_QA_expression_sheet_56: -7583484968187225629
+      CHAR_QA_expression_sheet_57: -3426843586817161911
+      CHAR_QA_expression_sheet_58: -2364698196407275293
+      CHAR_QA_expression_sheet_59: -6761810735698864366
+      CHAR_QA_expression_sheet_6: -7374325151046780666
+      CHAR_QA_expression_sheet_60: 6870884929020601340
+      CHAR_QA_expression_sheet_61: 5469969372746151095
+      CHAR_QA_expression_sheet_62: 8639606769098975801
+      CHAR_QA_expression_sheet_63: -7537993021521473216
+      CHAR_QA_expression_sheet_64: -6348811591639915667
+      CHAR_QA_expression_sheet_65: -5757354537773149614
+      CHAR_QA_expression_sheet_66: -7466048851469462306
+      CHAR_QA_expression_sheet_67: -1323267903680774572
+      CHAR_QA_expression_sheet_68: -4328039438328422990
+      CHAR_QA_expression_sheet_69: -6401742677184142974
+      CHAR_QA_expression_sheet_7: 4748621081776765026
+      CHAR_QA_expression_sheet_70: 3146947562331567073
+      CHAR_QA_expression_sheet_71: -4320571511510484164
+      CHAR_QA_expression_sheet_72: -5410263597835012697
+      CHAR_QA_expression_sheet_73: -2039936883837223916
+      CHAR_QA_expression_sheet_74: 5633977946994639086
+      CHAR_QA_expression_sheet_75: -5797513218926957223
+      CHAR_QA_expression_sheet_76: -1619065491631346285
+      CHAR_QA_expression_sheet_77: -6456859979559393153
+      CHAR_QA_expression_sheet_78: 7070779966010344944
+      CHAR_QA_expression_sheet_79: 7006748430588577905
+      CHAR_QA_expression_sheet_8: -7657957277076800552
+      CHAR_QA_expression_sheet_80: 8404790028002164893
+      CHAR_QA_expression_sheet_81: -1210928769251932062
+      CHAR_QA_expression_sheet_82: -7364323089259504819
+      CHAR_QA_expression_sheet_83: -4591791754081869880
+      CHAR_QA_expression_sheet_9: -2631983850983812640
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

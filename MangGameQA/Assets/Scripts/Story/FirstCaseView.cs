@@ -1,0 +1,222 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace MangGameQA.Story
+{
+    public sealed class FirstCaseView : MonoBehaviour
+    {
+        private static readonly Color Ink = new Color32(53, 37, 54, 255);
+        private static readonly Color Paper = new Color32(255, 247, 227, 255);
+        private static readonly Color Peach = new Color32(249, 196, 169, 255);
+        private static readonly Color Lavender = new Color32(235, 222, 241, 255);
+        private static readonly Color MutedInk = new Color32(100, 75, 99, 255);
+        private static readonly Color Gold = new Color32(244, 213, 157, 255);
+
+        [SerializeField] private TMP_FontAsset font;
+        [SerializeField] private Button buttonPrefab;
+        [SerializeField] private Texture2D office;
+        [SerializeField] private Texture2D chief;
+        [SerializeField] private Texture2D inspector;
+        [SerializeField] private Texture2D developer;
+        [SerializeField] private Sprite dialoguePaper;
+        [SerializeField] private Sprite nameplate;
+        [SerializeField] private Sprite checklistPaper;
+        [SerializeField] private Sprite casePaper;
+
+        private RectTransform dialogue;
+        private RectTransform desk;
+        private RectTransform checklist;
+        private RawImage portrait;
+        private TMP_Text pageTitle;
+        private TMP_Text nameText;
+        private TMP_Text lineText;
+        private TMP_Text actionText;
+        private TMP_Text notice;
+        private TMP_Text done;
+        private Button firstAssignment;
+
+        internal void Initialize(Action advance, Action openFirstAssignment)
+        {
+            var canvas = GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            var camera = new GameObject("Workshop Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.transform.SetParent(transform, false);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Ink;
+            camera.cullingMask = 0;
+
+            var input = new GameObject("Workshop Input", typeof(EventSystem), typeof(StandaloneInputModule));
+            input.transform.SetParent(transform, false);
+            input.GetComponent<EventSystem>().sendNavigationEvents = false;
+
+            var stage = Layer(transform, "Workshop Stage", 0, 0, 1600, 900);
+            stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
+            stage.anchoredPosition = Vector2.zero;
+
+            var backdrop = Layer(stage, "Office Background", 0, 0, 1600, 900).gameObject.AddComponent<RawImage>();
+            backdrop.texture = office;
+            // Crop the board's printed caption while retaining the office illustration at 16:9.
+            backdrop.uvRect = new Rect(0.24f, 0.02f, 0.70f, 0.70f);
+            backdrop.raycastTarget = false;
+            Surface(stage, "Backdrop Tint", 0, 0, 1600, 900, new Color(0.20f, 0.12f, 0.20f, 0.12f));
+
+            var header = PaperPanel(stage, "Workshop Header", 48, 30, 1504, 88, Paper);
+            Label(header, "Game Title", "망겜 검수반", 26, 12, 500, 56, 40, true);
+            Surface(header, "Stage Accent", 1049, 21, 4, 41, Gold);
+            pageTitle = Label(header, "Stage Title", "1일차", 1070, 12, 403, 56, 29, true,
+                TextAlignmentOptions.MidlineRight);
+
+            dialogue = Layer(stage, "Dialogue", 0, 0, 1600, 900);
+            var pictureFrame = PaperPanel(dialogue, "Speaker Portrait", 74, 158, 428, 499, Paper);
+            Surface(pictureFrame, "Portrait Mat", 13, 13, 396, 467, Peach);
+            portrait = Layer(pictureFrame, "Character Art", 25, 46, 372, 364).gameObject.AddComponent<RawImage>();
+            portrait.raycastTarget = false;
+
+            var caption = Layer(dialogue, "Dialogue Card", 536, 515, 1009, 320);
+            Surface(caption, "Dialogue Paper", 0, 0, 1009, 320, Color.white, dialoguePaper);
+            Surface(caption, "Speaker Tab", 43, 2, 248, 58, Color.white, nameplate);
+            nameText = Label(caption, "Speaker Name", "", 59, 9, 215, 43, 28, true, TextAlignmentOptions.Midline);
+            lineText = Label(caption, "Dialogue Text", "", 58, 85, 886, 138, 36, false, TextAlignmentOptions.TopLeft);
+            lineText.enableAutoSizing = true;
+            lineText.fontSizeMin = 30;
+            lineText.fontSizeMax = 36;
+            var next = ButtonAt(caption, "Continue Dialogue", 729, 232, 224, 60, advance);
+            actionText = next.GetComponentInChildren<TMP_Text>();
+            notice = Label(caption, "Load Error", "", 58, 232, 641, 56, 23, false);
+            notice.color = new Color32(145, 49, 49, 255);
+
+            checklist = Layer(dialogue, "Briefing Checklist", 1050, 147, 458, 352);
+            Surface(checklist, "Checklist Paper", 0, 0, 458, 352, Color.white, checklistPaper);
+            Label(checklist, "Checklist Heading", "점검표", 46, 37, 365, 50, 32, true);
+            Label(checklist, "Checklist Items", "이동·점프\n적·구덩이 접촉\n부활 후 상태\n성문 골인",
+                46, 90, 362, 153, 29, false, TextAlignmentOptions.TopLeft);
+            Label(checklist, "Capture Instructions", "C 사진 촬영 · 최대 5장\n1~2장 제출", 46, 259, 369, 58, 24, true);
+
+            desk = Layer(stage, "Assignments", 190, 207, 1220, 515);
+            var deskPaper = PaperPanel(desk, "Assignments Paper", 0, 0, 1220, 515, Paper);
+            Label(deskPaper, "Assignments Heading", "오늘의 의뢰", 49, 26, 1100, 74, 40, true);
+            var first = AssignmentCard(deskPaper, "First Assignment", 46, "첫 의뢰", "슈퍼 머쉬룸 브라더스", "버섯 플랫포머", Peach);
+            firstAssignment = ButtonAt(first, "Open First Assignment", 34, 242, 332, 72, openFirstAssignment);
+            firstAssignment.GetComponentInChildren<TMP_Text>().text = "검수 의뢰 열기";
+            done = Label(first, "First Assignment Status", "검수 완료", 39, 246, 420, 65, 30, true);
+
+            AssignmentCard(deskPaper, "Second Assignment", 628, "후속 의뢰", "두근두근 컴공부", "연애 시뮬레이션", Lavender);
+        }
+
+        internal void ShowDialogue(FirstCaseStory.Line line, string heading, string action, bool brief)
+        {
+            desk.gameObject.SetActive(false);
+            dialogue.gameObject.SetActive(true);
+            checklist.gameObject.SetActive(brief);
+            pageTitle.text = "1일차  ·  " + heading;
+            notice.text = "";
+            nameText.text = line.speaker == "A" ? "개발자 A" : line.speaker;
+            lineText.text = line.text;
+            actionText.text = action;
+
+            var (image, crop) = line.speaker switch
+            {
+                "대표" => (chief, new Rect(0.302f, 0.659f, 0.298f, 0.340f)),
+                "QA" => (inspector, new Rect(0.317f, 0.532f, 0.315f, 0.419f)),
+                _ => (developer, new Rect(0.739f, 0.534f, 0.259f, 0.416f))
+            };
+            portrait.texture = image;
+            portrait.uvRect = crop;
+            float aspect = crop.width * image.width / (crop.height * image.height);
+            float height = Mathf.Min(407, 370 / aspect);
+            float width = height * aspect;
+            var rect = portrait.rectTransform;
+            rect.anchoredPosition = new Vector2((424 - width) / 2, -(495 - height) / 2);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        internal void ShowDesk(bool completed)
+        {
+            dialogue.gameObject.SetActive(false);
+            desk.gameObject.SetActive(true);
+            pageTitle.text = "1일차  ·  작업실";
+            firstAssignment.gameObject.SetActive(!completed);
+            done.gameObject.SetActive(completed);
+        }
+
+        internal void ShowNotice(string message) => notice.text = message;
+
+        private RectTransform AssignmentCard(Transform parent, string name, float x,
+            string order, string title, string genre, Color accent)
+        {
+            var card = Layer(parent, name, x, 114, 534, 354);
+            Surface(card, "Assignment Paper", 0, 0, 534, 354, Color.white, casePaper);
+            Surface(card, "Assignment Accent", 37, 39, 177, 47, accent);
+            Label(card, "Assignment Order", order, 47, 39, 158, 47, 23, true, TextAlignmentOptions.Midline);
+            Label(card, "Assignment Title", title, 37, 101, 461, 77, 36, true);
+            Label(card, "Assignment Genre", genre, 40, 178, 455, 43, 25, false).color = MutedInk;
+            return card;
+        }
+
+        private Button ButtonAt(Transform parent, string name, float x, float y, float width, float height, Action click)
+        {
+            var button = Instantiate(buttonPrefab, parent);
+            button.name = name;
+            Place((RectTransform)button.transform, x, y, width, height);
+            button.onClick.AddListener(() => click());
+            return button;
+        }
+
+        private TMP_Text Label(Transform parent, string name, string value, float x, float y,
+            float width, float height, float size, bool bold, TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft)
+        {
+            var rect = Layer(parent, name, x, y, width, height);
+            var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = font;
+            label.text = value;
+            label.fontSize = size;
+            label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            label.color = Ink;
+            label.alignment = alignment;
+            label.richText = false;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private static RectTransform PaperPanel(Transform parent, string name, float x, float y,
+            float width, float height, Color color)
+        {
+            var border = Surface(parent, name, x, y, width, height, Ink);
+            return Surface(border, name + " Fill", 2, 2, width - 4, height - 4, color);
+        }
+
+        private static RectTransform Surface(Transform parent, string name, float x, float y,
+            float width, float height, Color color, Sprite sprite = null)
+        {
+            var rect = Layer(parent, name, x, y, width, height);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        private static RectTransform Layer(Transform parent, string name, float x, float y, float width, float height)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            Place(rect, x, y, width, height);
+            return rect;
+        }
+
+        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+    }
+}

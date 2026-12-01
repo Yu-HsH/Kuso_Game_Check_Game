@@ -2,6 +2,14 @@
 
 [Notion 총괄 허브](https://app.notion.com/p/428c23fd598981d180f8d5bbd16cdd7d)의 최신 사용자 승인 기록을 구현 기준으로 사용한다. [TASK-015](https://app.notion.com/p/429c23fd5989818c8664ddacfb8a14cb)와 [Issue #2](https://github.com/Yu-HsH/Kuso_Game_Check_Game/issues/2)는 Unity 6.3 LTS 재구축의 범위와 완료 조건을 기록한다. 이전 기획서는 Git 이력에서 확인할 수 있다. [Unity 6.1 프로젝트와 기획 v1](https://github.com/Yu-HsH/Kuso_Game_Check_Game/tree/2a4d9f510f5d8c849d6458f86f3ad8ca3f67c1ae)
 
+## 첫날 첫 의뢰
+
+**MangGameQA → Play First Case** 또는 `Assets/Scenes/WorkshopFirstCase.unity`의 Play로 시작한다. 대표 대화 → 의뢰 확인 → 검수 의뢰 열기 → 개발자 A의 점검표 → 검수 시작 순으로 진행한다. M1에서 `C`로 촬영하고 **검수 종료**를 누른 뒤 사진을 골라 제출하거나 **미확인**을 선택한다. **추가 검수**는 열려 있던 게임으로 돌아간다. A와의 대화를 마치면 작업실에서 첫 의뢰의 완료 상태를 확인할 수 있다. [TASK-017](https://app.notion.com/p/429c23fd598981af818ed6f59fbae9ac)
+
+`Assets/Story/STORY-019-v2.1.json`에 승인 대사가 있다. 현재 대사 분기에서 성공은 부활 기록과 실제 수평 가속이 같은 사진에 확인된 경우다. 미확인은 미제출 대사, 그 밖의 제출은 잘못 제출 대사로 이어진다. 시간창, 감점과 회사 스탯은 추후 승인 사항이다.
+
+Unity의 기본 빌드 씬은 작업실 → M1 순이다. `FirstCaseBuild.BuildWindows`는 `MangGameQA/Builds/FirstCase/MangGameQA.exe`를 만든다. 기존 M1만 실행할 때는 **Play M1**을 사용한다.
+
 ## M1 플레이
 
 Unity Hub에서 `MangGameQA`를 Unity `6000.3.22f1`로 연다. `Assets/Scenes/M1Platformer.unity`를 열고 Play를 누르거나 **MangGameQA → Play M1**을 선택한다.
@@ -16,7 +24,7 @@ Unity Hub에서 `MangGameQA`를 Unity `6000.3.22f1`로 연다. `Assets/Scenes/M1
 
 [MAP-PLAT-001 v0.8](https://app.notion.com/p/428c23fd598981329deff38141432c76)의 시작값은 기본 속도 3.5u/s, 점프 속도 7.6u/s, 중력 22u/s²다. 맵 길이는 180u이며, 구덩이 3곳과 추적 적 2명, 포자 코인 8개, 성문을 포함한다. 3목숨에서 첫째·둘째 사망 뒤 시작점에서 부활하고 셋째 사망은 게임 오버다. 씬의 `Acceleration Bug`를 끄면 부활 후에도 1배속을 유지한다. 켜면 부활 시 3·5배속과 2·5개 잔상이 적용된다.
 
-[CAPTURE-001](https://app.notion.com/p/428c23fd59898130a32ee399f13eed76)에 따라 사진은 세션 메모리에 최대 5장 보관하고 1~2장을 제출한다. 사진에 시도 번호, 촬영/부활 틱, 실제 수평 속도, 배율과 위치를 같이 저장한다. 점수, 판정 시간창, 승패 대사는 세부 승인 이후 연결한다. 판 재시작 시 앨범 유지는 씬의 `Keep Photos On Restart`에서 바꿀 수 있는 시연용 설정이다. 새 검수는 사진을 정리하고 시작한다.
+[CAPTURE-001](https://app.notion.com/p/428c23fd59898130a32ee399f13eed76)에 따라 사진은 세션 메모리에 최대 5장 보관하고 1~2장을 제출한다. 사진에 시도 번호, 촬영/부활 틱, 실제 수평 속도, 배율과 위치를 같이 저장한다. 판 재시작 시 앨범 유지는 씬의 `Keep Photos On Restart`에서 바꿀 수 있는 시연용 설정이다. 새 검수는 사진을 정리하고 시작한다.
 
 [03 승인 아트 ZIP](https://drive.google.com/file/d/1_7qA24NQ3GJ81QuSKqQagncIyISPBzHH/view)에서 M1 캐릭터·배경·지형·오브젝트에 쓰는 스프라이트 19개를 가져왔다. 32 PPU, Point 필터, 무압축으로 설정했다. 런타임 씬은 지형·오브젝트·배경·잔상을 별도 레이어로 만든다.
 
@@ -42,4 +50,4 @@ Windows 빌드는 `MangGameQA/Builds/M1/MangGameQA.exe`에 생성된다. GUI에�
 
 ## 후속 승인 기준
 
-첫날 [STORY-019 v2.1](https://app.notion.com/p/428c23fd5989816192b5f7a72cbf62f5)은 M1 이후 통합할 대본이다. 미연시 게임 상세 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0) 승인 대기 상태다.
+첫 의뢰는 [STORY-019 v2.1](https://app.notion.com/p/428c23fd5989816192b5f7a72cbf62f5)의 ST-D01-01~04를 사용한다. 미연시 게임 상세 규칙은 [TASK-014](https://app.notion.com/p/428c23fd598981129ad6d1780a7cb0a0) 승인 대기 상태다.

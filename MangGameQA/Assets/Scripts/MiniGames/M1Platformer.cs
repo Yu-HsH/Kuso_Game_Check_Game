@@ -24,6 +24,8 @@ namespace MangGameQA.Platformer
         private bool capturePending;
         private float albumNoticeUntil;
 
+        internal event Action<M1EvidenceAlbum.Moment[]> InspectionFinished;
+
         private void Awake()
         {
             run = new M1Run(accelerationBug);
@@ -157,6 +159,11 @@ namespace MangGameQA.Platformer
                 _ => hud.DrawPlaying(run, album.Photos.Count, Time.unscaledTime < albumNoticeUntil)
             };
 
+            ApplyHudAction(action);
+        }
+
+        internal void ApplyHudAction(M1Hud.Action action)
+        {
             switch (action)
             {
                 case M1Hud.Action.OpenReview:
@@ -170,11 +177,19 @@ namespace MangGameQA.Platformer
                     inspection = Inspection.Active;
                     break;
                 case M1Hud.Action.Submit:
-                    submitted = album.Submit();
-                    inspection = Inspection.Submitted;
+                    if (inspection == Inspection.Review && album.SelectedCount > 0)
+                    {
+                        submitted = album.Submit();
+                        inspection = Inspection.Submitted;
+                        InspectionFinished?.Invoke(submitted);
+                    }
                     break;
                 case M1Hud.Action.Unconfirmed:
-                    inspection = Inspection.Unconfirmed;
+                    if (inspection == Inspection.Review)
+                    {
+                        inspection = Inspection.Unconfirmed;
+                        InspectionFinished?.Invoke(Array.Empty<M1EvidenceAlbum.Moment>());
+                    }
                     break;
                 case M1Hud.Action.RestartInspection:
                     BeginNewInspection();
