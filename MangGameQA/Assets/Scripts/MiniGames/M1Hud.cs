@@ -6,6 +6,7 @@ namespace MangGameQA.Platformer
     {
         internal enum Action { None, OpenReview, Resume, Submit, Unconfirmed, RestartInspection }
 
+        private const string GameTitle = "슈퍼 머쉬룸 브라더스";
         private static readonly Color Cream = new Color(1f, 0.94f, 0.75f);
         private static readonly Color White = new Color(0.94f, 0.94f, 0.88f);
         private static readonly Color Gold = new Color(0.94f, 0.66f, 0.31f);
@@ -13,6 +14,11 @@ namespace MangGameQA.Platformer
 
         private readonly Font font;
         private readonly Sprite hurt = Resources.Load<Sprite>("M1Art/mushroom_hurt_32");
+        private readonly Texture2D titleSky = Resources.Load<Texture2D>("M1Art/BG_sky_hills_640x360");
+        private readonly Texture2D titleMushroom = Resources.Load<Texture2D>("M1Art/mushroom_idle_32");
+        private readonly Texture2D titleGate = Resources.Load<Texture2D>("M1Art/OBJ_goal_arch_48x64");
+        private GUIStyle titleHeading;
+        private GUIStyle titleButton;
         private GUIStyle title;
         private GUIStyle text;
         private GUIStyle button;
@@ -21,23 +27,36 @@ namespace MangGameQA.Platformer
 
         public M1Hud(Font font) => this.font = font;
 
-        public bool DrawPreparation(M1Run run)
+        public bool DrawTitle()
         {
-            Matrix4x4 original = Begin(run, false);
-            Fill(new Rect(0, 0, width, height), new Color(0.04f, 0.08f, 0.12f, 0.52f));
-            Rect panel = Center(496f, 260f);
-            DrawPanel(panel);
-            GUI.Label(new Rect(panel.x + 30f, panel.y + 27f, 430f, 45f), "슈퍼 머쉬룸 브라더스", title);
-            GUI.Label(new Rect(panel.x + 31f, panel.y + 83f, 434f, 30f), "A/D · 방향키 이동    Space 점프", text);
-            GUI.Label(new Rect(panel.x + 31f, panel.y + 117f, 434f, 30f), "C 사진 촬영    R 재시작", text);
-            bool pressed = GUI.Button(new Rect(panel.x + 30f, panel.y + 175f, 211f, 50f), "게임 시작", button);
+            Matrix4x4 original = Begin(null);
+            titleHeading ??= MakeStyle(GUI.skin.label, 40, FontStyle.Bold, Cream);
+            titleButton ??= MakeStyle(GUI.skin.button, 23, FontStyle.Bold, Cream);
+            titleButton.alignment = TextAnchor.MiddleCenter;
+
+            var screen = new Rect(0, 0, width, height);
+            Fill(screen, Navy);
+            GUI.DrawTexture(screen, titleSky, ScaleMode.ScaleAndCrop);
+            Fill(screen, new Color(0.05f, 0.09f, 0.13f, 0.32f));
+
+            Rect panel = Center(Mathf.Min(width - 54f, 780f), 382f);
+            Fill(panel, new Color(0.07f, 0.12f, 0.18f));
+            Fill(new Rect(panel.x, panel.y, panel.width, 6f), Gold);
+            GUI.Label(new Rect(panel.x + 37f, panel.y + 32f, panel.width - 74f, 60f), GameTitle, titleHeading);
+            Fill(new Rect(panel.x + 37f, panel.y + 109f, panel.width - 74f, 1f), new Color(0.39f, 0.47f, 0.52f));
+            GUI.Label(new Rect(panel.x + 39f, panel.y + 145f, 312f, 34f), "A/D · 방향키 이동", text);
+            GUI.Label(new Rect(panel.x + 39f, panel.y + 181f, 312f, 34f), "Space 점프", text);
+            GUI.Label(new Rect(panel.x + 39f, panel.y + 217f, 312f, 34f), "C 촬영  ·  R 재시작", text);
+            GUI.DrawTexture(new Rect(panel.xMax - 192f, panel.y + 143f, 143f, 181f), titleGate, ScaleMode.ScaleToFit);
+            GUI.DrawTexture(new Rect(panel.xMax - 305f, panel.y + 207f, 127f, 127f), titleMushroom, ScaleMode.ScaleToFit);
+            bool pressed = GUI.Button(new Rect(panel.x + 37f, panel.y + 285f, 212f, 56f), "게임 시작", titleButton);
             GUI.matrix = original;
             return pressed;
         }
 
         public void DrawLifeLost(M1Run run, float progress)
         {
-            Matrix4x4 original = Begin(run, true);
+            Matrix4x4 original = Begin(run);
             Rect panel = Center(315f, 102f);
             DrawPanel(panel);
             if (hurt != null)
@@ -145,7 +164,7 @@ namespace MangGameQA.Platformer
             return restart ? Action.RestartInspection : Action.None;
         }
 
-        private Matrix4x4 Begin(M1Run run, bool showCounters = true)
+        private Matrix4x4 Begin(M1Run run)
         {
             title ??= MakeStyle(GUI.skin.label, 25, FontStyle.Bold, Cream);
             text ??= MakeStyle(GUI.skin.label, 17, FontStyle.Normal, White);
@@ -157,10 +176,10 @@ namespace MangGameQA.Platformer
             width = Screen.width / scale;
             height = Screen.height / scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            if (showCounters)
+            if (run != null)
             {
                 DrawPanel(new Rect(24f, 22f, 330f, 82f));
-                GUI.Label(new Rect(40f, 31f, 299f, 33f), "슈퍼 머쉬룸 브라더스", title);
+                GUI.Label(new Rect(40f, 31f, 299f, 33f), GameTitle, title);
                 GUI.Label(new Rect(40f, 66f, 299f, 27f), $"목숨  {run.Lives} / 3       포자 코인  {run.CoinCount}", text);
             }
             return original;

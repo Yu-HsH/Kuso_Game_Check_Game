@@ -34,12 +34,11 @@ namespace MangGameQA.Story
         private RectTransform header;
         private RectTransform stage;
         private RectTransform briefingNote;
-        private RectTransform thought;
+        private ScreenFade fade;
         private RawImage portrait;
         private TMP_Text pageTitle;
         private TMP_Text nameText;
         private TMP_Text lineText;
-        private TMP_Text thoughtText;
         private TMP_Text actionText;
         private TMP_Text notice;
         private TMP_Text saveNotice;
@@ -48,8 +47,9 @@ namespace MangGameQA.Story
 
         internal Texture2D TitleArtwork => titleArtwork;
 
-        internal RectTransform Initialize(Action advance, Action openFirstAssignment, Action showTitle)
+        internal RectTransform Initialize(ScreenFade transition, Action advance, Action openFirstAssignment, Action showTitle)
         {
+            fade = transition;
             var canvas = GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = GetComponent<CanvasScaler>();
@@ -97,15 +97,10 @@ namespace MangGameQA.Story
             Surface(caption, "Dialogue Paper", 0, 0, 1009, 320, Color.white, dialoguePaper);
             Surface(caption, "Speaker Tab", 43, 2, 248, 58, Color.white, nameplate);
             nameText = Label(caption, "Speaker Name", "", 59, 9, 215, 43, 28, true, TextAlignmentOptions.Midline);
-            lineText = Label(caption, "Dialogue Text", "", 58, 85, 886, 91, 36, false, TextAlignmentOptions.TopLeft);
+            lineText = Label(caption, "Dialogue Text", "", 58, 85, 886, 138, 36, false, TextAlignmentOptions.TopLeft);
             lineText.enableAutoSizing = true;
             lineText.fontSizeMin = 30;
             lineText.fontSizeMax = 36;
-            thought = Layer(caption, "Thought Row", 58, 183, 886, 44);
-            Surface(thought, "Thought Stripe", 0, 5, 3, 33, MutedInk);
-            Label(thought, "Thought Speaker", "QA 속마음", 14, 0, 116, 44, 19, true).color = MutedInk;
-            thoughtText = Label(thought, "QA Thought", "", 138, 0, 748, 44, 25, false);
-            thoughtText.color = MutedInk;
             var next = ButtonAt(caption, "Continue Dialogue", 729, 232, 224, 60, advance);
             actionText = next.GetComponentInChildren<TMP_Text>();
             notice = Label(caption, "Load Error", "", 58, 232, 641, 56, 23, false);
@@ -132,7 +127,7 @@ namespace MangGameQA.Story
             return stage;
         }
 
-        internal void ShowDialogue(FirstCaseStory.Line line, string heading, string action, bool brief)
+        internal void ShowDialogue(FirstCaseStory.Line line, bool showingThought, string heading, string action, bool brief)
         {
             header.gameObject.SetActive(true);
             desk.gameObject.SetActive(false);
@@ -140,13 +135,14 @@ namespace MangGameQA.Story
             briefingNote.gameObject.SetActive(brief);
             pageTitle.text = "1일차  ·  " + heading;
             notice.text = "";
-            nameText.text = line.speaker == "A" ? "개발자 A" : line.speaker;
-            lineText.text = line.text;
-            thoughtText.text = line.thought ?? "";
-            thought.gameObject.SetActive(!string.IsNullOrEmpty(line.thought));
+            string speaker = showingThought ? "QA" : line.speaker;
+            nameText.text = showingThought ? "QA 속마음" : speaker == "A" ? "개발자 A" : speaker;
+            lineText.text = showingThought ? line.thought : line.text;
+            lineText.color = showingThought ? MutedInk : Ink;
+            lineText.fontStyle = showingThought ? FontStyles.Italic : FontStyles.Normal;
             actionText.text = action;
 
-            var (image, crop) = line.speaker switch
+            var (image, crop) = speaker switch
             {
                 "대표" => (chief, new Rect(0.302f, 0.659f, 0.298f, 0.340f)),
                 "QA" => (inspector, new Rect(0.317f, 0.532f, 0.315f, 0.419f)),
@@ -201,7 +197,11 @@ namespace MangGameQA.Story
             var button = Instantiate(buttonPrefab, parent);
             button.name = name;
             Place((RectTransform)button.transform, x, y, width, height);
-            button.onClick.AddListener(() => click());
+            button.onClick.AddListener(() =>
+            {
+                if (!fade.Busy)
+                    click();
+            });
             return button;
         }
 

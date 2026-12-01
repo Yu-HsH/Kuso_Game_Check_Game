@@ -49,7 +49,7 @@ internal static class FirstCaseBuild
             .Append(FirstCaseView.InspectionGuide).ToArray();
         if (briefing.Any(line => spoilers.Any(word => line.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)))
             throw new InvalidOperationException("Pre-inspection copy contains an acceleration clue.");
-        Debug.Log("[TASK-024] Workshop, 28 approved v2.4 dialogue lines, seven inline thoughts and M1 album verified.");
+        Debug.Log("[TASK-018] Workshop, 28 approved v2.4 dialogue lines, seven QA thoughts and M1 album verified.");
     }
 
     private static void VerifyDialogue(FirstCaseStory.Line[] lines, int lineCount, int thoughtCount)
@@ -74,6 +74,6 @@ internal static class FirstCaseBuild
             BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException($"First case Windows build failed: {report.summary.result}");
-        Debug.Log($"[TASK-024] Windows first case build succeeded: {path}");
+        Debug.Log($"[TASK-018] Windows first case build succeeded: {path}");
     }
 }

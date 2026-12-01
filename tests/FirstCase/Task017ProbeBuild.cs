@@ -6,6 +6,28 @@ using UnityEngine;
 
 internal static class Task017ProbeBuild
 {
+    public static void PlayInEditor()
+    {
+        PlayerSettings.companyName = "MangGameQA.Validation";
+        PlayerSettings.productName = "FirstCaseEditorProbe";
+        FirstCaseBuild.Play();
+    }
+
+    [InitializeOnLoadMethod]
+    private static void WaitForEditorProbe()
+    {
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-task018-editor-probe") < 0)
+            return;
+
+        Application.logMessageReceived += (message, _, _) =>
+        {
+            if (message.StartsWith("[TASK-018] PASS Editor Play", StringComparison.Ordinal))
+                EditorApplication.delayCall += () => EditorApplication.Exit(0);
+            else if (message.StartsWith("[TASK-018] FAIL", StringComparison.Ordinal))
+                EditorApplication.delayCall += () => EditorApplication.Exit(1);
+        };
+    }
+
     public static void Build()
     {
         string output = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Builds", "FirstCaseProbe", "MangGameQA.exe");

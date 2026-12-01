@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using MangGameQA;
 using MangGameQA.Platformer;
 using MangGameQA.Story;
 using TMPro;
@@ -18,27 +19,36 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     private string proofDirectory;
     private float deadline;
     private bool relaunch;
+    private bool editorProbe;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
     {
         string[] args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, "-task017-proof");
-        if (index < 0)
+        bool editorProbe = Application.isEditor && Array.IndexOf(args, "-task018-editor-probe") >= 0;
+        if (index < 0 && !editorProbe)
             return;
 
         bool relaunch = Array.IndexOf(args, "-task022-relaunch") >= 0;
         var probe = new GameObject("First Case Integration Probe").AddComponent<Task017WindowsProbe>();
-        probe.proofDirectory = args[index + 1];
+        probe.proofDirectory = index < 0 ? null : args[index + 1];
         probe.relaunch = relaunch;
+        probe.editorProbe = editorProbe;
         DontDestroyOnLoad(probe.gameObject);
     }
 
     private IEnumerator Start()
     {
         Application.runInBackground = true;
-        Directory.CreateDirectory(proofDirectory);
         deadline = Time.realtimeSinceStartup + 90f;
+        if (editorProbe)
+        {
+            yield return CheckEditorPlay();
+            yield break;
+        }
+
+        Directory.CreateDirectory(proofDirectory);
         Require(Application.companyName == "MangGameQA.Validation" && Application.productName == "FirstCaseProbe",
             "Validation must use a dedicated save and preferences directory.");
         if (relaunch)
@@ -55,7 +65,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "(사진만 보면 진짜 이상해 보였는데…)");
         yield return CheckCase("SUCCESS", 1280, 720, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
             "(이분은 직접 해보셔야 믿겠는데…)");
-        Debug.Log("[TASK-024] PASS all v2.4 branches, seven inline thoughts and spoiler-free briefing");
+        Debug.Log("[TASK-018] PASS all v2.4 branches, seven separate thoughts and spoiler-free briefing");
         Application.Quit(0);
     }
 
@@ -74,6 +84,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         yield return new WaitUntil(() => Screen.width == width && Screen.height == height);
         Click("Title New Game");
         Click("Title Confirm New");
+        yield return FadeComplete();
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         yield return AdvanceDialogue(7, outcome == "NONE" ? "01-arrival-thought-720.png" : null,
             (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
@@ -82,6 +93,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         Require(GameObject.Find("Second Assignment").GetComponentInChildren<Button>() == null,
             "The second assignment has an active button.");
         Click("Open First Assignment");
+        yield return FadeComplete();
         ExpectDialogue("쯧쯧. 자네가 새 QA인가? 요즘 것들은 게임 하나도 설명이 필요하지.");
         var memo = GameObject.Find("Inspection Guide")?.GetComponent<TMP_Text>();
         Require(memo != null && GameObject.Find("Checklist Items") == null &&
@@ -92,6 +104,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             (1, "(와, 첫날부터 혼나네.)"), (6, "(그럼 저는 사진 찍는 쪽으로 할게요…)"));
 
         yield return new WaitUntil(() => SceneManager.GetActiveScene().path == M1Path);
+        yield return FadeComplete();
         var player = FindFirstObjectByType<M1Platformer>();
         Require(player != null, "The original M1 controller did not load.");
         Require(FindObjectsByType<Camera>(FindObjectsSortMode.None).Length == 1, "Workshop camera leaked into M1.");
@@ -105,7 +118,10 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         if (outcome == "NONE")
             yield return CheckM1LifeTransitions(player, run, album);
         else
+        {
             InvokePlayer(player, "StartRun");
+            yield return FadeComplete();
+        }
 
         if (outcome != "NONE")
         {
@@ -132,6 +148,16 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         }
 
         player.ApplyHudAction(M1Hud.Action.OpenReview);
+        Require(GameObject.Find("Fade Shade") != null && GetField(player, "inspection").ToString() == "Active",
+            "The album did not start to fade out from the live screen.");
+        player.ApplyHudAction(M1Hud.Action.Unconfirmed);
+        int ticks = run.ElapsedTicks;
+        int photos = album.Photos.Count;
+        yield return InvokePlayer(player, "Capture") as IEnumerator;
+        Require(run.ElapsedTicks == ticks && album.Photos.Count == photos && SceneManager.GetActiveScene().path == M1Path,
+            "During a fade, gameplay, capture or a second action passed through.");
+        yield return FadeComplete();
+        Require(GetField(player, "inspection").ToString() == "Review", "Album did not finish opening.");
         if (outcome == "NONE")
         {
             player.ApplyHudAction(M1Hud.Action.Unconfirmed);
@@ -141,15 +167,18 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             album.ToggleSelection(0);
             int attempt = run.Attempt;
             player.ApplyHudAction(M1Hud.Action.Resume);
+            yield return FadeComplete();
             Require(SceneManager.GetActiveScene().path == M1Path && run.Attempt == attempt &&
                 album.Photos.Count == 1 && album.SelectedCount == 0,
                 "Additional inspection ended the case or lost the photo.");
             player.ApplyHudAction(M1Hud.Action.OpenReview);
+            yield return FadeComplete();
             album.ToggleSelection(0);
             player.ApplyHudAction(M1Hud.Action.Submit);
         }
 
         yield return new WaitUntil(() => GameObject.Find("Continue Dialogue") != null);
+        yield return FadeComplete();
         Require(!SceneManager.GetSceneByPath(M1Path).isLoaded && FindFirstObjectByType<M1Platformer>() == null,
             "Returning from the inspection did not unload M1.");
         ExpectDialogue(firstReaction);
@@ -165,7 +194,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "The completed checkpoint did not record the result.");
         if (outcome == "SUCCESS")
             yield return Screenshot("04-return-720.png");
-        Debug.Log($"[TASK-024] PASS {outcome} {Screen.width}x{Screen.height}");
+        Debug.Log($"[TASK-018] PASS {outcome} {Screen.width}x{Screen.height}");
     }
 
     private static void ReachFirstRespawn(M1Run run, M1StageView view)
@@ -191,22 +220,30 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             var text = GameObject.Find("Dialogue Text")?.GetComponent<TMP_Text>();
             Require(text != null, "Premature end of dialogue.");
             CheckTextLayout(text);
-            var thought = GameObject.Find("QA Thought")?.GetComponent<TMP_Text>();
+            string spoken = text.text;
+            var speaker = GameObject.Find("Speaker Name")?.GetComponent<TMP_Text>();
             string expected = thoughts.SingleOrDefault(line => line.index == i).text;
-            Require(thought?.text == expected, $"Unexpected thought on line {i + 1}: {thought?.text}");
-            if (thought != null)
+            Require(speaker != null && speaker.text != "QA 속마음" &&
+                GameObject.Find("QA Thought") == null && text.text != expected, "Thought overlaps a spoken line.");
+            if (expected != null)
             {
-                Require(GameObject.Find("Thought Speaker")?.GetComponent<TMP_Text>()?.text == "QA 속마음",
-                    "The thought is attributed to the speaking character.");
-                CheckTextLayout(thought);
+                if (screenshot != null && i == thoughts[^1].index)
+                    yield return Screenshot(screenshot.Replace("-thought-", "-spoken-"));
+                Click("Continue Dialogue");
+                Require(speaker.text == "QA 속마음" && text.text == expected && text.text != spoken &&
+                    GameObject.Find("QA Thought") == null, "The separate thought has the wrong text or speaker.");
+                CheckTextLayout(text);
                 if (screenshot != null && i == thoughts[^1].index)
                     yield return Screenshot(screenshot);
             }
             Click("Continue Dialogue");
         }
 
+        yield return FadeComplete();
         Require(GameObject.Find("Continue Dialogue") == null, "The approved final line did not advance.");
     }
+
+    private static WaitUntil FadeComplete() => new WaitUntil(() => !ScreenFade.GetOrCreate().Busy);
 
     private static void CheckTextLayout(TMP_Text text)
     {
@@ -227,13 +264,16 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         var button = GameObject.Find(name)?.GetComponent<Button>();
         Require(button != null && button.IsInteractable() && EventSystem.current != null, "Unavailable button: " + name);
-        var corners = new Vector3[4];
-        ((RectTransform)button.transform).GetWorldCorners(corners);
-        foreach (Vector3 corner in corners)
+        if (!Application.isBatchMode)
         {
-            var point = RectTransformUtility.WorldToScreenPoint(null, corner);
-            Require(point.x >= -1f && point.y >= -1f && point.x <= Screen.width + 1 && point.y <= Screen.height + 1,
-                "Off-screen button: " + name);
+            var corners = new Vector3[4];
+            ((RectTransform)button.transform).GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+            {
+                var point = RectTransformUtility.WorldToScreenPoint(null, corner);
+                Require(point.x >= -1f && point.y >= -1f && point.x <= Screen.width + 1 && point.y <= Screen.height + 1,
+                    "Off-screen button: " + name);
+            }
         }
         var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
         ExecuteEvents.Execute(button.gameObject, click, ExecuteEvents.pointerClickHandler);
@@ -274,7 +314,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     {
         if (condition)
             return;
-        Debug.LogError("[TASK-024] FAIL " + message);
+        Debug.LogError("[TASK-018] FAIL " + message);
         Application.Quit(1);
         throw new InvalidOperationException(message);
     }

@@ -117,7 +117,6 @@ namespace MangGameQA.Story
                 ShowPanel(main);
                 return;
             }
-            Hide();
             begin(arrival);
         }
 
@@ -126,7 +125,6 @@ namespace MangGameQA.Story
             RefreshSave();
             if (savedProgress == null)
                 return;
-            Hide();
             begin(savedProgress);
         }
 

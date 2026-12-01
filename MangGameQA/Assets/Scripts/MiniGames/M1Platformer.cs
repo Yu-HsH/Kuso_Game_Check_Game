@@ -19,6 +19,7 @@ namespace MangGameQA.Platformer
         private M1Run run;
         private M1StageView view;
         private M1Hud hud;
+        private ScreenFade fade;
         private int direction;
         private bool jumpQueued;
         private bool started;
@@ -39,17 +40,26 @@ namespace MangGameQA.Platformer
             run = new M1Run(accelerationBug);
             view = new M1StageView(transform, run);
             hud = new M1Hud(interfaceFont);
+            fade = ScreenFade.GetOrCreate();
+            fade.UseImmediateMode(true);
         }
 
         private void Update()
         {
+            if (fade.Busy)
+            {
+                direction = 0;
+                jumpQueued = false;
+                return;
+            }
+
             if (!started)
                 return;
 
             if (inspection == Inspection.Submitted || inspection == Inspection.Unconfirmed)
             {
                 if (Input.GetKeyDown(KeyCode.R))
-                    BeginNewInspection();
+                    fade.Run(BeginNewInspection);
                 return;
             }
 
@@ -75,7 +85,7 @@ namespace MangGameQA.Platformer
 
         private void FixedUpdate()
         {
-            if (!started || inspection != Inspection.Active)
+            if (!started || fade.Busy || inspection != Inspection.Active)
                 return;
 
             int respawns = run.Respawns;
@@ -103,7 +113,12 @@ namespace MangGameQA.Platformer
                 view.ShowReappearance(Mathf.Clamp01((Time.unscaledTime - respawnedAt) / ReappearSeconds));
         }
 
-        private void OnDestroy() => album.Dispose();
+        private void OnDestroy()
+        {
+            if (fade != null)
+                fade.UseImmediateMode(false);
+            album.Dispose();
+        }
 
         private void Restart()
         {
@@ -131,7 +146,7 @@ namespace MangGameQA.Platformer
             yield return new WaitForEndOfFrame();
             try
             {
-                if (!started || inspection != Inspection.Active || run.Phase != RunPhase.Playing ||
+                if (!started || fade.Busy || inspection != Inspection.Active || run.Phase != RunPhase.Playing ||
                     run.Attempt != attempt)
                     yield break;
 
@@ -186,9 +201,24 @@ namespace MangGameQA.Platformer
             if (run == null)
                 return;
 
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && !fade.Busy;
+            try
+            {
+                DrawScreen();
+            }
+            finally
+            {
+                GUI.enabled = enabled;
+            }
+            fade.DrawImmediateShade();
+        }
+
+        private void DrawScreen()
+        {
             if (!started)
             {
-                if (hud.DrawPreparation(run))
+                if (hud.DrawTitle())
                     StartRun();
                 return;
             }
@@ -212,43 +242,54 @@ namespace MangGameQA.Platformer
 
         internal void ApplyHudAction(M1Hud.Action action)
         {
-            if (!started || InDeathTransition)
+            if (!started || fade.Busy || InDeathTransition)
                 return;
 
             switch (action)
             {
-                case M1Hud.Action.OpenReview:
+                case M1Hud.Action.OpenReview when inspection == Inspection.Active:
                     jumpQueued = false;
-                    inspection = Inspection.Review;
+                    fade.Run(() => inspection = Inspection.Review);
                     break;
-                case M1Hud.Action.Resume:
-                    album.ClearSelection();
-                    if (run.Phase == RunPhase.GameOver || run.Phase == RunPhase.Cleared)
-                        Restart();
-                    inspection = Inspection.Active;
+                case M1Hud.Action.Resume when inspection == Inspection.Review:
+                    fade.Run(ResumeInspection);
                     break;
-                case M1Hud.Action.Submit:
-                    if (inspection == Inspection.Review && album.SelectedCount > 0)
-                    {
-                        submitted = album.Submit();
-                        inspection = Inspection.Submitted;
-                        InspectionFinished?.Invoke(submitted);
-                    }
+                case M1Hud.Action.Submit when inspection == Inspection.Review && album.SelectedCount > 0:
+                    FinishReview(Inspection.Submitted, album.Submit());
                     break;
-                case M1Hud.Action.Unconfirmed:
-                    if (inspection == Inspection.Review)
-                    {
-                        inspection = Inspection.Unconfirmed;
-                        InspectionFinished?.Invoke(Array.Empty<M1EvidenceAlbum.Moment>());
-                    }
+                case M1Hud.Action.Unconfirmed when inspection == Inspection.Review:
+                    FinishReview(Inspection.Unconfirmed, Array.Empty<M1EvidenceAlbum.Moment>());
                     break;
-                case M1Hud.Action.RestartInspection:
-                    BeginNewInspection();
+                case M1Hud.Action.RestartInspection when inspection is Inspection.Submitted or Inspection.Unconfirmed:
+                    fade.Run(BeginNewInspection);
                     break;
             }
         }
 
-        private void StartRun() => started = true;
+        private void ResumeInspection()
+        {
+            album.ClearSelection();
+            if (run.Phase == RunPhase.GameOver || run.Phase == RunPhase.Cleared)
+                Restart();
+            inspection = Inspection.Active;
+        }
+
+        private void FinishReview(Inspection result, M1EvidenceAlbum.Moment[] evidence)
+        {
+            if (InspectionFinished != null)
+            {
+                InspectionFinished.Invoke(evidence);
+                return;
+            }
+
+            fade.Run(() =>
+            {
+                submitted = evidence;
+                inspection = result;
+            });
+        }
+
+        private void StartRun() => fade.Run(() => started = true);
 
         private static int Axis()
         {

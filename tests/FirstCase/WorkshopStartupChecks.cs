@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using MangGameQA;
 using MangGameQA.Platformer;
 using MangGameQA.Story;
 using TMPro;
@@ -40,12 +41,19 @@ public sealed partial class Task017WindowsProbe
         Debug.Log($"[TASK-022] PASS settings windowed {selected.x}x{selected.y}");
 
         Click("Title New Game");
+        Require(ScreenFade.GetOrCreate().Busy && GameObject.Find("Title New Game") != null,
+            "A new game replaced the title before fade-out.");
+        Click("Title New Game");
+        Require(GameObject.Find("Title Confirm New") == null, "A duplicate new-game click passed during the fade.");
+        yield return CheckBlackFrame("title");
+        yield return FadeComplete();
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         var save = new WorkshopSave(Application.persistentDataPath);
         Require(save.Read(out var arrival) == WorkshopSaveStatus.Ready &&
             arrival.checkpoint == WorkshopCheckpoint.Arrival, "New Game did not save Day 1 arrival.");
         yield return AdvanceDialogue(7, null, (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
         Click("Open First Assignment");
+        yield return FadeComplete();
         Require(save.Read(out var before) == WorkshopSaveStatus.Ready &&
             before.checkpoint == WorkshopCheckpoint.BeforeInspection, "Briefing checkpoint not saved.");
 
@@ -65,6 +73,7 @@ public sealed partial class Task017WindowsProbe
                 File.ReadAllText(ProgressPath) == saved, "A failed save silently replaced an existing checkpoint.");
         }
         Click("Title Continue");
+        yield return FadeComplete();
         ExpectDialogue("쯧쯧. 자네가 새 QA인가? 요즘 것들은 게임 하나도 설명이 필요하지.");
 
         File.WriteAllText(ProgressPath, "{invalid");
@@ -77,6 +86,7 @@ public sealed partial class Task017WindowsProbe
         Require(File.ReadAllText(ProgressPath) == "{invalid", "Damaged data was removed without confirmation.");
         Click("Title New Game");
         Click("Title Confirm New");
+        yield return FadeComplete();
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         Require(save.Read(out arrival) == WorkshopSaveStatus.Ready && arrival.checkpoint == WorkshopCheckpoint.Arrival,
             "A confirmed New Game did not replace the damaged save.");
@@ -93,9 +103,11 @@ public sealed partial class Task017WindowsProbe
             Screen.width == selected.x && Screen.height == selected.y);
         Require(ContinueIsAvailable(), "The finished checkpoint did not survive process restart.");
         Click("Title Continue");
+        yield return FadeComplete();
         Require(GameObject.Find("First Assignment Status")?.GetComponent<TMP_Text>().text == "검수 완료" &&
             GameObject.Find("Open First Assignment") == null, "Continue did not restore the completed desk.");
         Click("Return to Title");
+        yield return FadeComplete();
         Require(ContinueIsAvailable(), "Returning to the title lost the save.");
         Debug.Log("[TASK-022] PASS actual process relaunch and completed-checkpoint restore");
     }
@@ -108,8 +120,12 @@ public sealed partial class Task017WindowsProbe
         yield return InvokePlayer(player, "Capture") as IEnumerator;
         Require(run.ElapsedTicks == 0 && run.Attempt == readyAttempt && album.Photos.Count == 0 &&
             GetField(player, "inspection").ToString() == "Active", "The ready screen allowed gameplay or capture.");
-        yield return Screenshot("03-m1-ready.png");
+        yield return Screenshot("03-m1-title-720.png");
         InvokePlayer(player, "StartRun");
+        Require(ScreenFade.GetOrCreate().Busy && !(bool)GetField(player, "started"), "M1 changed before fade-out.");
+        yield return CheckBlackFrame("M1");
+        Require(run.ElapsedTicks == 0, "The M1 simulation advanced before the fade completed.");
+        yield return FadeComplete();
 
         for (int deaths = 1; deaths <= 3; deaths++)
         {
@@ -133,14 +149,67 @@ public sealed partial class Task017WindowsProbe
         Require(run.Phase == RunPhase.GameOver && run.SpeedMultiplier == 5, "Third death did not end the game.");
         yield return new WaitForSecondsRealtime(M1Run.RespawnDelaySeconds);
         player.ApplyHudAction(M1Hud.Action.OpenReview);
+        yield return FadeComplete();
         Require(GetField(player, "inspection").ToString() == "Review", "Game Over could not open the album.");
         player.ApplyHudAction(M1Hud.Action.Resume);
+        yield return FadeComplete();
         Require((bool)GetField(player, "started") && run.Lives == 3 && run.SpeedMultiplier == 1,
             "GameOver retry did not reset directly to the run.");
         InvokePlayer(player, "Restart");
         Require((bool)GetField(player, "started") && run.Attempt == readyAttempt + 2 && run.Lives == 3,
             "R reset replayed preparation or did not restart the run.");
         Debug.Log("[TASK-023] PASS ready gate, 3→2→1→0, x1/x3/x5, death capture lock and direct retry");
+    }
+
+    private IEnumerator CheckBlackFrame(string context)
+    {
+        yield return new WaitUntil(() => ScreenFade.GetOrCreate().Opacity >= 0.999f);
+        yield return new WaitForEndOfFrame();
+        var frame = ScreenCapture.CaptureScreenshotAsTexture();
+        Require(frame != null, "The fade could not be captured.");
+        try
+        {
+            float lowerLeft = frame.GetPixel(20, 20).maxColorComponent;
+            float center = frame.GetPixel(frame.width / 2, frame.height / 2).maxColorComponent;
+            float upperRight = frame.GetPixel(frame.width - 21, frame.height - 21).maxColorComponent;
+            Require(Mathf.Max(lowerLeft, center, upperRight) < 0.04f,
+                $"The {context} fade did not cover the scene ({lowerLeft:F3}, {center:F3}, {upperRight:F3}).");
+        }
+        finally
+        {
+            Destroy(frame);
+        }
+        Debug.Log($"[TASK-018] PASS rendered black fade over {context}");
+    }
+
+    private IEnumerator CheckEditorPlay()
+    {
+        Require(Application.companyName == "MangGameQA.Validation" && Application.productName == "FirstCaseEditorProbe",
+            "Editor Play must use the isolated test profile.");
+        yield return new WaitUntil(() => GameObject.Find("Title New Game") != null);
+        var save = new WorkshopSave(Application.persistentDataPath);
+        Require(save.Write(WorkshopProgress.At(WorkshopCheckpoint.Arrival)), "Editor fixture could not save.");
+        Click("Title New Game");
+        Click("Title Confirm New");
+        yield return FadeComplete();
+        ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
+        yield return AdvanceDialogue(7, null, (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
+        Click("Open First Assignment");
+        yield return FadeComplete();
+        yield return AdvanceDialogue(7, null, (1, "(와, 첫날부터 혼나네.)"), (6, "(그럼 저는 사진 찍는 쪽으로 할게요…)"));
+        var player = FindFirstObjectByType<M1Platformer>();
+        Require(player != null && !(bool)GetField(player, "started"), "Editor Play did not enter the M1 title.");
+        InvokePlayer(player, "StartRun");
+        yield return FadeComplete();
+        player.ApplyHudAction(M1Hud.Action.OpenReview);
+        yield return FadeComplete();
+        player.ApplyHudAction(M1Hud.Action.Unconfirmed);
+        yield return FadeComplete();
+        ExpectDialogue("음… 이번엔 찍어둔 게 없네요.");
+        yield return AdvanceDialogue(4, null, (2, "(뭔가 좀 걸리긴 하는데… 찍어둔 것도 없으니.)"));
+        Require(!SceneManager.GetSceneByPath(M1Path).isLoaded && GameObject.Find("First Assignment Status") != null,
+            "Editor Play did not return to the workshop.");
+        Debug.Log("[TASK-018] PASS Editor Play dialogue, fade, M1 entry, album and workshop return");
     }
 
     private static bool ContinueIsAvailable() => GameObject.Find("Title Continue")?.GetComponent<Button>().IsInteractable() == true;

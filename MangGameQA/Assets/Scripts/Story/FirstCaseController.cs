@@ -14,6 +14,7 @@ namespace MangGameQA.Story
         [SerializeField] private TextAsset dialogue;
 
         private FirstCaseView workshop;
+        private ScreenFade fade;
         private FirstCaseTitle title;
         private WorkshopSave save;
         private FirstCaseStory story;
@@ -22,14 +23,16 @@ namespace MangGameQA.Story
         private Scene inspectionScene;
         private Stage stage;
         private int lineIndex;
+        private bool showingThought;
         private bool caseFinished;
         private FirstCaseOutcome outcome;
 
         private void Start()
         {
             story = JsonUtility.FromJson<FirstCaseStory>(dialogue.text);
+            fade = ScreenFade.GetOrCreate();
             workshop = Instantiate(workshopPrefab);
-            var layout = workshop.Initialize(Advance, OpenFirstAssignment, ShowTitle);
+            var layout = workshop.Initialize(fade, Advance, OpenFirstAssignment, () => fade.Run(ShowTitle));
             save = new WorkshopSave(Application.persistentDataPath);
             var display = new WorkshopDisplay();
             display.Apply();
@@ -45,7 +48,11 @@ namespace MangGameQA.Story
         }
 
         private void StartAt(WorkshopProgress progress)
+            => fade.Run(() => OpenCheckpoint(progress));
+
+        private void OpenCheckpoint(WorkshopProgress progress)
         {
+            title.Hide();
             workshop.ShowSaveError(false);
             caseFinished = progress.checkpoint == WorkshopCheckpoint.Finished;
             switch (progress.checkpoint)
@@ -68,6 +75,7 @@ namespace MangGameQA.Story
             stage = next;
             lines = sequence;
             lineIndex = 0;
+            showingThought = false;
             ShowLine();
         }
 
@@ -85,18 +93,27 @@ namespace MangGameQA.Story
                 Stage.Briefing => "첫 의뢰",
                 _ => "검수 결과"
             };
-            workshop.ShowDialogue(lines[lineIndex], heading,
-                lineIndex == lines.Length - 1 ? lastAction : "다음", stage == Stage.Briefing);
+            FirstCaseStory.Line line = lines[lineIndex];
+            bool isLast = lineIndex == lines.Length - 1 && (showingThought || string.IsNullOrEmpty(line.thought));
+            workshop.ShowDialogue(line, showingThought, heading, isLast ? lastAction : "다음", stage == Stage.Briefing);
         }
 
         private void Advance()
         {
-            if (stage != Stage.Arrival && stage != Stage.Briefing && stage != Stage.Reaction)
+            if (fade.Busy || (stage != Stage.Arrival && stage != Stage.Briefing && stage != Stage.Reaction))
                 return;
+
+            if (!showingThought && !string.IsNullOrEmpty(lines[lineIndex].thought))
+            {
+                showingThought = true;
+                ShowLine();
+                return;
+            }
 
             if (lineIndex + 1 < lines.Length)
             {
                 lineIndex++;
+                showingThought = false;
                 ShowLine();
                 return;
             }
@@ -104,24 +121,31 @@ namespace MangGameQA.Story
             if (stage == Stage.Briefing)
             {
                 stage = Stage.Inspecting;
-                workshop.gameObject.SetActive(false);
-                StartCoroutine(LoadInspection());
+                fade.Run(LoadInspection());
             }
             else
             {
-                if (stage == Stage.Reaction)
-                    WriteCheckpoint(WorkshopCheckpoint.Finished, outcome);
-                stage = Stage.Desk;
-                workshop.ShowDesk(caseFinished);
+                fade.Run(ShowDesk);
             }
+        }
+
+        private void ShowDesk()
+        {
+            if (stage == Stage.Reaction)
+                WriteCheckpoint(WorkshopCheckpoint.Finished, outcome);
+            stage = Stage.Desk;
+            workshop.ShowDesk(caseFinished);
         }
 
         private void OpenFirstAssignment()
         {
             if (stage == Stage.Desk && !caseFinished)
             {
-                WriteCheckpoint(WorkshopCheckpoint.BeforeInspection);
-                BeginDialogue(Stage.Briefing, story.briefing);
+                fade.Run(() =>
+                {
+                    WriteCheckpoint(WorkshopCheckpoint.BeforeInspection);
+                    BeginDialogue(Stage.Briefing, story.briefing);
+                });
             }
         }
 
@@ -136,6 +160,7 @@ namespace MangGameQA.Story
                 yield break;
             }
 
+            workshop.gameObject.SetActive(false);
             yield return SceneManager.LoadSceneAsync(InspectionScenePath, LoadSceneMode.Additive);
             inspectionScene = SceneManager.GetSceneByPath(InspectionScenePath);
             if (inspectionScene.IsValid())
@@ -177,7 +202,7 @@ namespace MangGameQA.Story
             stage = Stage.Returning;
             platformer.InspectionFinished -= FinishInspection;
             outcome = FirstCaseEvidence.Evaluate(evidence);
-            StartCoroutine(ReturnToWorkshop());
+            fade.Run(ReturnToWorkshop());
         }
 
         private IEnumerator ReturnToWorkshop()
