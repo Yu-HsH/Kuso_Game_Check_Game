@@ -16,6 +16,7 @@ namespace MangGameQA.Platformer
         [SerializeField] private Sprite startDisabled;
 
         private GameObject canvasRoot;
+        internal TMP_FontAsset Font => font;
 
         internal void Initialize(Action start)
         {

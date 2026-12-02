@@ -31,6 +31,8 @@ namespace MangGameQA
 
         public CaptureFeedback(Art art, Font font) => (this.art, this.font) = (art, font);
 
+        public static string Counter(int count, int capacity) => $"C 촬영   {count}/{capacity}";
+
         public void Clear()
         {
             startedAt = float.NegativeInfinity;

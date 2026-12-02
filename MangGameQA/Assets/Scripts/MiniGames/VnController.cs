@@ -77,6 +77,8 @@ namespace MangGameQA.Platformer
         private bool capturePending;
         private VnView view;
         private ScreenFade fade;
+        private ScreenFade workshopFade;
+        private Action<ReviewResult> workshopFinished;
         private Script script;
         private Stage stage;
         private Choice? previousChoice;
@@ -88,6 +90,13 @@ namespace MangGameQA.Platformer
         private int lastAdvanceFrame = -1;
 
         private Ending CurrentEnding => currentChoice == Choice.Accept ? script.accept : script.decline;
+        private bool WorkshopFading => workshopFade != null && workshopFade.Busy;
+
+        internal void JoinWorkshop(ScreenFade transition, Action<ReviewResult> finish)
+        {
+            workshopFade = transition;
+            workshopFinished = finish;
+        }
 
         private void Start()
         {
@@ -97,7 +106,7 @@ namespace MangGameQA.Platformer
             captureFeedback = new CaptureFeedback(captureArt, captureFont);
             view = GetComponent<VnView>();
             fade = view.Initialize(StartNew, Advance, () => Select(Choice.Accept), () => Select(Choice.Decline),
-                Replay, Finish);
+                Replay, Finish, () => WorkshopFading);
             view.InitializeReview(album, ResumeInspection, SubmitReview, SubmitUnconfirmed, ReturnToTitle);
             ShowTitle();
         }
@@ -161,7 +170,7 @@ namespace MangGameQA.Platformer
 
         private void Advance()
         {
-            if (fade.Busy || view.IsAdvanceHeld || lastAdvanceFrame == Time.frameCount)
+            if (fade.Busy || WorkshopFading || view.IsAdvanceHeld || lastAdvanceFrame == Time.frameCount)
                 return;
             lastAdvanceFrame = Time.frameCount;
             if (view.CompleteTyping())
@@ -257,6 +266,7 @@ namespace MangGameQA.Platformer
                 return;
 
             album.ClearSelection();
+            view.UpdateCaptureCount(album.Photos.Count);
             FadeTo(BeginFirstVisit);
         }
 
@@ -276,11 +286,22 @@ namespace MangGameQA.Platformer
                 ShowResult(ReviewResult.Unconfirmed);
         }
 
-        private void ShowResult(ReviewResult result) => FadeTo(() =>
+        private void ShowResult(ReviewResult result)
         {
-            stage = Stage.Result;
-            view.ShowReviewResult(result, submitted.Length);
-        });
+            if (workshopFinished != null)
+            {
+                stage = Stage.Result;
+                captureFeedback.Clear();
+                workshopFinished(result);
+                return;
+            }
+
+            FadeTo(() =>
+            {
+                stage = Stage.Result;
+                view.ShowReviewResult(result, submitted.Length);
+            });
+        }
 
         private void ReturnToTitle()
         {
@@ -288,7 +309,7 @@ namespace MangGameQA.Platformer
                 FadeTo(ShowTitle);
         }
 
-        private bool CanCapture() => fade != null && !fade.Busy &&
+        private bool CanCapture() => fade != null && !fade.Busy && !WorkshopFading &&
             stage is Stage.Prologue or Stage.Intro or Stage.Choice or Stage.Reaction or Stage.Ending or Stage.Recap;
 
         internal void RequestCapture()

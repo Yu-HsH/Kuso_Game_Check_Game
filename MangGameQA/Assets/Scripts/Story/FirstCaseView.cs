@@ -38,6 +38,7 @@ namespace MangGameQA.Story
         private RectTransform briefingNote;
         private ScreenFade fade;
         private RawImage portrait;
+        private GameObject portraitCard;
         private TMP_Text pageTitle;
         private TMP_Text nameText;
         private TMP_Text lineText;
@@ -45,7 +46,11 @@ namespace MangGameQA.Story
         private TMP_Text notice;
         private TMP_Text saveNotice;
         private TMP_Text done;
+        private TMP_Text firstResult;
+        private TMP_Text secondStatus;
+        private TMP_Text secondResult;
         private Button firstAssignment;
+        private Button secondAssignment;
         private int characterCount;
         private float typingTime;
         private string dialogueAction;
@@ -53,7 +58,8 @@ namespace MangGameQA.Story
         internal Texture2D TitleArtwork => titleArtwork;
         internal Sprite TitleButtonArtwork => titleButtonArtwork;
 
-        internal RectTransform Initialize(ScreenFade transition, Action advance, Action openFirstAssignment, Action showTitle)
+        internal RectTransform Initialize(ScreenFade transition, Action advance, Action openFirstAssignment,
+            Action openSecondAssignment, Action showTitle)
         {
             fade = transition;
             var canvas = GetComponent<Canvas>();
@@ -95,6 +101,7 @@ namespace MangGameQA.Story
 
             dialogue = Layer(stage, "Dialogue", 0, 0, 1600, 900);
             var pictureFrame = PaperPanel(dialogue, "Speaker Portrait", 74, 158, 428, 499, Paper);
+            portraitCard = pictureFrame.parent.gameObject;
             Surface(pictureFrame, "Portrait Mat", 13, 13, 396, 467, Peach);
             portrait = Layer(pictureFrame, "Character Art", 25, 46, 372, 364).gameObject.AddComponent<RawImage>();
             portrait.raycastTarget = false;
@@ -126,9 +133,15 @@ namespace MangGameQA.Story
             var first = AssignmentCard(deskPaper, "First Assignment", 46, "첫 의뢰", "슈퍼 머쉬룸 브라더스", "버섯 플랫포머", Peach);
             firstAssignment = ButtonAt(first, "Open First Assignment", 34, 242, 332, 72, openFirstAssignment);
             firstAssignment.GetComponentInChildren<TMP_Text>().text = "검수 의뢰 열기";
-            done = Label(first, "First Assignment Status", "검수 완료", 39, 246, 420, 65, 30, true);
+            done = Label(first, "First Assignment Status", "검수 완료", 39, 241, 420, 49, 30, true);
+            firstResult = Label(first, "First Assignment Result", "", 40, 291, 455, 37, 23, false);
 
-            AssignmentCard(deskPaper, "Second Assignment", 628, "후속 의뢰", "두근두근 컴공부", "연애 시뮬레이션", Lavender);
+            var second = AssignmentCard(deskPaper, "Second Assignment", 628, "두 번째 의뢰", "첫사랑은 테스트 중!",
+                "연애 시뮬레이션", Lavender);
+            secondAssignment = ButtonAt(second, "Open Second Assignment", 34, 242, 332, 72, openSecondAssignment);
+            secondAssignment.GetComponentInChildren<TMP_Text>().text = "검수 의뢰 열기";
+            secondStatus = Label(second, "Second Assignment Status", "", 39, 241, 455, 49, 30, true);
+            secondResult = Label(second, "Second Assignment Result", "", 40, 291, 455, 37, 23, false);
             var titleButton = ButtonAt(desk, "Return to Title", 868, 535, 352, 60, showTitle);
             titleButton.GetComponentInChildren<TMP_Text>().text = "타이틀로";
             return stage;
@@ -143,7 +156,12 @@ namespace MangGameQA.Story
             pageTitle.text = "1일차  ·  " + heading;
             notice.text = "";
             string speaker = showingThought ? "QA" : line.speaker;
-            nameText.text = showingThought ? "QA 속마음" : speaker == "A" ? "개발자 A" : speaker;
+            nameText.text = showingThought ? "QA 속마음" : speaker switch
+            {
+                "A" => "개발자 A",
+                "B" => "개발자 B",
+                _ => speaker
+            };
             lineText.text = showingThought ? line.thought : line.text;
             lineText.color = showingThought ? MutedInk : Ink;
             lineText.fontStyle = showingThought ? FontStyles.Italic : FontStyles.Normal;
@@ -153,6 +171,11 @@ namespace MangGameQA.Story
             lineText.ForceMeshUpdate();
             characterCount = lineText.textInfo.characterCount;
             actionText.text = characterCount > 0 ? "전체 표시" : action;
+
+            // B's approved speech can play before a final company portrait is available.
+            portraitCard.SetActive(speaker != "B");
+            if (speaker == "B")
+                return;
 
             var (image, crop) = speaker switch
             {
@@ -194,15 +217,30 @@ namespace MangGameQA.Story
             return true;
         }
 
-        internal void ShowDesk(bool completed)
+        internal void ShowDesk(FirstCaseOutcome? first, FirstCaseOutcome? second)
         {
             header.gameObject.SetActive(true);
             dialogue.gameObject.SetActive(false);
             desk.gameObject.SetActive(true);
             pageTitle.text = "1일차  ·  작업실";
-            firstAssignment.gameObject.SetActive(!completed);
-            done.gameObject.SetActive(completed);
+            firstAssignment.gameObject.SetActive(!first.HasValue);
+            done.gameObject.SetActive(first.HasValue);
+            firstResult.text = ResultLabel(first);
+
+            bool canOpenSecond = first.HasValue && !second.HasValue;
+            secondAssignment.gameObject.SetActive(canOpenSecond);
+            secondStatus.gameObject.SetActive(!canOpenSecond);
+            secondStatus.text = second.HasValue ? "검수 완료" : "첫 의뢰 완료 후 열림";
+            secondResult.text = ResultLabel(second);
         }
+
+        private static string ResultLabel(FirstCaseOutcome? result) => result switch
+        {
+            FirstCaseOutcome.Success => "발견 성공",
+            FirstCaseOutcome.Wrong => "증거 불일치",
+            FirstCaseOutcome.None => "미확인",
+            _ => ""
+        };
 
         internal void ShowNotice(string message) => notice.text = message;
 

@@ -44,14 +44,16 @@ namespace MangGameQA.Platformer
         {
             Matrix4x4 original = Begin(run);
             var action = Action.None;
-            string help = full ? "앨범이 가득 찼습니다. 검수 종료에서 사진을 삭제할 수 있습니다."
+            string help = full ? "앨범이 가득 찼습니다. 검수 앨범에서 사진을 삭제할 수 있습니다."
                 : "A/D · 방향키 이동    Space 점프    R 재시작    C 촬영";
             DrawPanel(new Rect(24f, height - 58f, Mathf.Min(width - 48f, full ? 514f : 434f), 36f));
             GUI.Label(new Rect(39f, height - 55f, width - 63f, 32f), help, text);
 
             var photoButton = new Rect(width - 212f, 24f, 188f, 39f);
-            if (GUI.Button(photoButton, $"검수 종료   {photos}/5", button))
+            if (GUI.Button(photoButton, "검수 마치기", button))
                 action = Action.OpenReview;
+            GUI.Label(new Rect(photoButton.x + 46f, photoButton.yMax + 3f, 142f, 30f),
+                CaptureFeedback.Counter(photos, M1EvidenceAlbum.Capacity), text);
 
             if (run.Phase == RunPhase.GameOver || run.Phase == RunPhase.Cleared)
             {
@@ -64,59 +66,6 @@ namespace MangGameQA.Platformer
                     action = Action.OpenReview;
             }
 
-            GUI.matrix = original;
-            return action;
-        }
-
-        public Action DrawAlbum(M1Run run, M1EvidenceAlbum album)
-        {
-            Matrix4x4 original = Begin(run);
-            Rect panel = Center(Mathf.Min(890f, width - 36f), Mathf.Min(350f, height - 42f));
-            DrawPanel(panel);
-            GUI.Label(new Rect(panel.x + 23f, panel.y + 14f, panel.width - 46f, 35f), "검수 앨범", title);
-            GUI.Label(new Rect(panel.x + 23f, panel.y + 55f, panel.width - 46f, 28f),
-                $"사진 {album.Photos.Count}/5   ·   제출할 사진 1~2장을 고르세요.", text);
-
-            const float spacing = 10f;
-            float cardWidth = (panel.width - 46f - spacing * 4f) / M1EvidenceAlbum.Capacity;
-            float photoHeight = Mathf.Min(110f, cardWidth * 0.66f);
-            int deletion = -1;
-            for (int i = 0; i < M1EvidenceAlbum.Capacity; i++)
-            {
-                float x = panel.x + 23f + i * (cardWidth + spacing);
-                var photoRect = new Rect(x, panel.y + 93f, cardWidth, photoHeight);
-                Fill(photoRect, new Color(0.17f, 0.22f, 0.27f));
-                if (i >= album.Photos.Count)
-                    continue;
-
-                var photo = album.Photos[i];
-                if (photo.Selected)
-                    Fill(photoRect, Gold);
-                GUI.DrawTexture(new Rect(x + 3f, photoRect.y + 3f, cardWidth - 6f, photoHeight - 6f),
-                    photo.Image, ScaleMode.ScaleToFit);
-                if (GUI.Button(photoRect, GUIContent.none, GUIStyle.none))
-                    album.ToggleSelection(i);
-                if (GUI.Button(new Rect(x, photoRect.yMax + 4f, cardWidth, 29f),
-                    photo.Selected ? $"선택됨 {i + 1}" : $"사진 {i + 1}", button))
-                    album.ToggleSelection(i);
-                if (GUI.Button(new Rect(x, photoRect.yMax + 37f, cardWidth, 27f), "삭제", button))
-                    deletion = i;
-            }
-
-            if (deletion >= 0)
-                album.Delete(deletion);
-
-            float footerY = panel.yMax - 53f;
-            var action = Action.None;
-            if (GUI.Button(new Rect(panel.x + 23f, footerY, 110f, 36f), "추가 검수", button))
-                action = Action.Resume;
-            if (GUI.Button(new Rect(panel.x + 143f, footerY, 98f, 36f), "미확인", button))
-                action = Action.Unconfirmed;
-            bool enabled = GUI.enabled;
-            GUI.enabled = enabled && album.SelectedCount > 0;
-            if (GUI.Button(new Rect(panel.xMax - 145f, footerY, 122f, 36f), $"{album.SelectedCount}장 제출", button))
-                action = Action.Submit;
-            GUI.enabled = enabled;
             GUI.matrix = original;
             return action;
         }

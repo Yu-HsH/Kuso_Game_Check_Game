@@ -106,6 +106,16 @@ public sealed partial class Task017WindowsProbe
         ExpectDialogue("왔구나! 우리 회사의 마지막 희망!");
         Require(save.Read(out arrival) == WorkshopSaveStatus.Ready && arrival.checkpoint == WorkshopCheckpoint.Arrival,
             "A confirmed New Game did not replace the damaged save.");
+        const string legacy = "{\"schemaVersion\":1,\"day\":1,\"checkpoint\":3,\"outcome\":\"Wrong\"}";
+        File.WriteAllText(ProgressPath, legacy);
+        yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        yield return new WaitUntil(() => ContinueIsAvailable());
+        Click("Title Continue");
+        yield return FadeComplete();
+        Require(GameObject.Find("Open Second Assignment") != null &&
+            GameObject.Find("First Assignment Result").GetComponent<TMP_Text>().text == "증거 불일치" &&
+            File.ReadAllText(ProgressPath) == legacy, "Legacy v1 completion did not unlock assignment B.");
+        Debug.Log("[TASK-028] PASS legacy v1 save loads without rewriting the file");
         Debug.Log("[TASK-022] PASS missing, before-inspection resume, cancel, file lock, and damaged JSON");
     }
 
@@ -122,6 +132,11 @@ public sealed partial class Task017WindowsProbe
         yield return FadeComplete();
         Require(GameObject.Find("First Assignment Status")?.GetComponent<TMP_Text>().text == "검수 완료" &&
             GameObject.Find("Open First Assignment") == null, "Continue did not restore the completed desk.");
+        Require(GameObject.Find("Second Assignment Status")?.GetComponent<TMP_Text>().text == "검수 완료" &&
+            GameObject.Find("First Assignment Result")?.GetComponent<TMP_Text>().text == "발견 성공" &&
+            GameObject.Find("Second Assignment Result")?.GetComponent<TMP_Text>().text == "미확인" &&
+            GameObject.Find("Open Second Assignment") == null, "Relaunch lost one of the two results or reopened B.");
+        yield return Screenshot("09-relaunch-completed-workshop.png");
         Click("Return to Title");
         yield return FadeComplete();
         Require(ContinueIsAvailable(), "Returning to the title lost the save.");
@@ -243,13 +258,14 @@ public sealed partial class Task017WindowsProbe
         yield return FadeComplete();
         player.ApplyHudAction(M1Hud.Action.OpenReview);
         yield return FadeComplete();
-        player.ApplyHudAction(M1Hud.Action.Unconfirmed);
+        Click("M1 Album Unconfirmed");
         yield return FadeComplete();
         ExpectDialogue("음… 이번엔 찍어둔 게 없네요.");
         yield return AdvanceDialogue(4, null, (2, "(뭔가 좀 걸리긴 하는데… 찍어둔 것도 없으니.)"));
         Require(!SceneManager.GetSceneByPath(M1Path).isLoaded && GameObject.Find("First Assignment Status") != null,
             "Editor Play did not return to the workshop.");
-        Debug.Log("[TASK-026] PASS Editor Play typewriter, fade, M1 button, album and workshop return");
+        yield return CheckSecondAssignment(FirstCaseOutcome.None, FirstCaseOutcome.None);
+        Debug.Log("[TASK-028] PASS Editor Play M1 → M2, shared album, both reactions and workshop return");
     }
 
     private static bool ContinueIsAvailable() => GameObject.Find("Title Continue")?.GetComponent<Button>().IsInteractable() == true;

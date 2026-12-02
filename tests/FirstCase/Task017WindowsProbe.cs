@@ -41,7 +41,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     private IEnumerator Start()
     {
         Application.runInBackground = true;
-        deadline = Time.realtimeSinceStartup + 90f;
+        deadline = Time.realtimeSinceStartup + 210f;
         if (editorProbe)
         {
             yield return CheckEditorPlay();
@@ -66,6 +66,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         yield return CheckCase("SUCCESS", 1280, 720, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
             "(이분은 직접 해보셔야 믿겠는데…)");
         Debug.Log("[TASK-026] PASS all v2.4 branches, separate typewritten thoughts and spoiler-free briefing");
+        Debug.Log("[TASK-028] PASS both assignments and all three results at 720p and 1080p");
         Application.Quit(0);
     }
 
@@ -175,23 +176,28 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             "During a fade, gameplay, capture or a second action passed through.");
         yield return FadeComplete();
         Require(GetField(player, "inspection").ToString() == "Review", "Album did not finish opening.");
+        Require(EventSystem.current?.name == "M1 Album Input" &&
+            GameObject.Find("M1 Album Preview") != null, "The shared album did not start with its own mouse input.");
         if (outcome == "NONE")
         {
-            player.ApplyHudAction(M1Hud.Action.Unconfirmed);
+            Click("M1 Album Unconfirmed");
         }
         else
         {
-            album.ToggleSelection(0);
+            Click("M1 Album Photo 1");
+            Require(GameObject.Find("M1 Album Preview").GetComponent<RawImage>().texture == album.Photos[0].Image,
+                "The M1 preview did not show its selected evidence.");
+            yield return Screenshot($"05-shared-m1-album-{height}.png");
             int attempt = run.Attempt;
-            player.ApplyHudAction(M1Hud.Action.Resume);
+            Click("M1 Album Resume");
             yield return FadeComplete();
             Require(SceneManager.GetActiveScene().path == M1Path && run.Attempt == attempt &&
                 album.Photos.Count == 1 && album.SelectedCount == 0,
                 "Additional inspection ended the case or lost the photo.");
             player.ApplyHudAction(M1Hud.Action.OpenReview);
             yield return FadeComplete();
-            album.ToggleSelection(0);
-            player.ApplyHudAction(M1Hud.Action.Submit);
+            Click("M1 Album Photo 1");
+            Click("M1 Album Submit");
         }
 
         yield return new WaitUntil(() => GameObject.Find("Continue Dialogue") != null);
@@ -212,6 +218,13 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         if (outcome == "SUCCESS")
             yield return Screenshot("04-return-720.png");
         Debug.Log($"[TASK-026] PASS {outcome} {Screen.width}x{Screen.height}");
+        var second = outcome switch
+        {
+            "NONE" => FirstCaseOutcome.Wrong,
+            "WRONG" => FirstCaseOutcome.Success,
+            _ => FirstCaseOutcome.None
+        };
+        yield return CheckSecondAssignment(progress.FirstResult.Value, second);
     }
 
     private static void ReachFirstRespawn(M1Run run, M1StageView view)
@@ -333,7 +346,8 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             {
                 try
                 {
-                    if (frame.GetPixel(20, 20).maxColorComponent > 0.05f)
+                    if (frame.GetPixel(frame.width / 2, frame.height / 2).maxColorComponent > 0.05f ||
+                        frame.GetPixel(frame.width / 4, frame.height * 3 / 4).maxColorComponent > 0.05f)
                     {
                         File.WriteAllBytes(path, frame.EncodeToPNG());
                         yield break;
@@ -346,7 +360,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             }
             yield return new WaitForSecondsRealtime(0.1f);
         }
-        Require(false, "The validation screenshot is blank.");
+        Require(false, "The validation screenshot is blank: " + name);
     }
 
     private static object GetField(M1Platformer player, string name)

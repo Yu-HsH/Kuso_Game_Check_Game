@@ -11,7 +11,7 @@ namespace MangGameQA
         private const float HalfSeconds = 0.30f;
         private static ScreenFade current;
         private Image shade;
-        private bool useImmediateMode;
+        private bool acrossScenes;
 
         public bool Busy { get; private set; }
         public float Opacity { get; private set; }
@@ -26,6 +26,7 @@ namespace MangGameQA
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = short.MaxValue;
                 current = root.AddComponent<ScreenFade>();
+                current.acrossScenes = true;
             }
             return current;
         }
@@ -44,22 +45,28 @@ namespace MangGameQA
         public void Run(Action change, float halfSeconds = HalfSeconds, float blackHoldSeconds = 0f)
             => Run(Apply(change), halfSeconds, blackHoldSeconds);
 
-        public void UseImmediateMode(bool active)
+        // The persistent fade must cover both the outgoing and the newly activated scene.
+        private void OnGUI()
         {
-            useImmediateMode = active;
-            UpdateShade();
-        }
-
-        // M1's IMGUI is drawn above the screen-space Canvas. Draw its shade after the HUD.
-        public void DrawImmediateShade()
-        {
-            if (!Busy || Event.current.type != EventType.Repaint)
+            if (!acrossScenes || !Busy || Event.current.type != EventType.Repaint)
                 return;
 
-            Color original = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, Opacity);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = original;
+            Color color = GUI.color;
+            var matrix = GUI.matrix;
+            int depth = GUI.depth;
+            try
+            {
+                GUI.depth = -1000;
+                GUI.matrix = Matrix4x4.identity;
+                GUI.color = new Color(0f, 0f, 0f, Opacity);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            }
+            finally
+            {
+                GUI.color = color;
+                GUI.matrix = matrix;
+                GUI.depth = depth;
+            }
         }
 
         public void Run(IEnumerator change) => Run(change, HalfSeconds, 0f);
@@ -110,10 +117,8 @@ namespace MangGameQA
         private void SetOpacity(float opacity)
         {
             Opacity = opacity;
-            UpdateShade();
+            shade.color = new Color(0f, 0f, 0f, acrossScenes ? 0f : opacity);
         }
-
-        private void UpdateShade() => shade.color = new Color(0f, 0f, 0f, useImmediateMode ? 0f : Opacity);
 
         private static IEnumerator Apply(Action change)
         {

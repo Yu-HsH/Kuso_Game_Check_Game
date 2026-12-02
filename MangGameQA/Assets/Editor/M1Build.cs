@@ -19,6 +19,11 @@ internal static class M1Build
         var platformerAssets = new SerializedObject(platformer);
         if (platformerAssets.FindProperty("interfaceFont").objectReferenceValue == null)
             throw new InvalidOperationException("M1 interface font is missing.");
+        foreach (string property in new[] { "albumPrimaryButton", "albumSecondaryButton" })
+        {
+            if (platformerAssets.FindProperty(property).objectReferenceValue == null)
+                throw new InvalidOperationException("Shared album asset is missing: " + property);
+        }
 
         var opening = platformer.GetComponent<M1Opening>();
         if (opening == null)

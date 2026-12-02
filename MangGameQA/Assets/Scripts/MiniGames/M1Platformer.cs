@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
+using MangGameQA.Story;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace MangGameQA.Platformer
 {
@@ -14,6 +17,8 @@ namespace MangGameQA.Platformer
         private bool keepPhotosOnRestart = true;
         [SerializeField] private CaptureFeedback.Art captureArt;
         [SerializeField] private M1StageView.EffectsArt effectsArt;
+        [SerializeField] private Sprite albumPrimaryButton;
+        [SerializeField] private Sprite albumSecondaryButton;
 
         private readonly M1EvidenceAlbum album = new M1EvidenceAlbum();
         private M1EvidenceAlbum.Moment[] submitted = Array.Empty<M1EvidenceAlbum.Moment>();
@@ -24,6 +29,8 @@ namespace MangGameQA.Platformer
         private M1Hud hud;
         private M1Opening opening;
         private ScreenFade fade;
+        private GameObject albumCanvas;
+        private InspectionAlbumView<M1EvidenceAlbum.Moment> albumView;
         private int direction;
         private bool jumpQueued;
         private bool started;
@@ -46,9 +53,41 @@ namespace MangGameQA.Platformer
             captureFeedback = new CaptureFeedback(captureArt, interfaceFont);
             hud = new M1Hud(interfaceFont);
             fade = ScreenFade.GetOrCreate();
-            fade.UseImmediateMode(true);
             opening = GetComponent<M1Opening>();
             opening.Initialize(StartRun);
+            InitializeAlbum();
+        }
+
+        private void InitializeAlbum()
+        {
+            albumCanvas = new GameObject("M1 Album Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            albumCanvas.transform.SetParent(transform, false);
+            albumCanvas.SetActive(false);
+            albumCanvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = albumCanvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            var input = new GameObject("M1 Album Input");
+            input.transform.SetParent(albumCanvas.transform, false);
+            input.AddComponent<EventSystem>().sendNavigationEvents = false;
+            input.AddComponent<StandaloneInputModule>();
+
+            var backing = FirstCaseView.Surface(albumCanvas.transform, "Album Backing", 0, 0, 0, 0,
+                new Color32(37, 29, 44, 255));
+            backing.anchorMin = Vector2.zero;
+            backing.anchorMax = Vector2.one;
+            backing.offsetMin = backing.offsetMax = Vector2.zero;
+            var stage = FirstCaseView.Layer(albumCanvas.transform, "M1 Album Stage", 0, 0, 1600, 900);
+            stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
+            stage.anchoredPosition = Vector2.zero;
+
+            albumView = new InspectionAlbumView<M1EvidenceAlbum.Moment>(stage, "M1", album, opening.Font,
+                albumPrimaryButton, albumSecondaryButton, () => fade.Busy,
+                () => ApplyHudAction(M1Hud.Action.Resume),
+                () => ApplyHudAction(M1Hud.Action.Submit),
+                () => ApplyHudAction(M1Hud.Action.Unconfirmed));
         }
 
         private void Update()
@@ -118,8 +157,6 @@ namespace MangGameQA.Platformer
 
         private void OnDestroy()
         {
-            if (fade != null)
-                fade.UseImmediateMode(false);
             view?.Dispose();
             album.Dispose();
         }
@@ -200,11 +237,13 @@ namespace MangGameQA.Platformer
                     GUI.enabled = enabled;
                 }
             }
-            fade.DrawImmediateShade();
         }
 
         private void DrawScreen()
         {
+            if (inspection == Inspection.Review)
+                return;
+
             if (InDeathTransition)
             {
                 hud.DrawLifeLost(run, DeathProgress);
@@ -213,7 +252,6 @@ namespace MangGameQA.Platformer
 
             M1Hud.Action action = inspection switch
             {
-                Inspection.Review => hud.DrawAlbum(run, album),
                 Inspection.Submitted => hud.DrawConclusion(run, $"사진 {submitted.Length}장 제출"),
                 Inspection.Unconfirmed => hud.DrawConclusion(run, "미확인으로 종료"),
                 _ => hud.DrawPlaying(run, album.Photos.Count, Time.unscaledTime < albumNoticeUntil)
@@ -232,7 +270,12 @@ namespace MangGameQA.Platformer
                 case M1Hud.Action.OpenReview when inspection == Inspection.Active:
                     jumpQueued = false;
                     captureFeedback.Clear();
-                    fade.Run(() => inspection = Inspection.Review);
+                    fade.Run(() =>
+                    {
+                        inspection = Inspection.Review;
+                        albumCanvas.SetActive(true);
+                        albumView.Open();
+                    });
                     break;
                 case M1Hud.Action.Resume when inspection == Inspection.Review:
                     fade.Run(ResumeInspection);
@@ -251,6 +294,7 @@ namespace MangGameQA.Platformer
 
         private void ResumeInspection()
         {
+            albumCanvas.SetActive(false);
             album.ClearSelection();
             if (run.Phase == RunPhase.GameOver || run.Phase == RunPhase.Cleared)
                 Restart();
@@ -267,6 +311,7 @@ namespace MangGameQA.Platformer
 
             fade.Run(() =>
             {
+                albumCanvas.SetActive(false);
                 submitted = evidence;
                 inspection = result;
             });

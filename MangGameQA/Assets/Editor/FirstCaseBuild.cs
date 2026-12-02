@@ -10,7 +10,8 @@ using UnityEngine;
 internal static class FirstCaseBuild
 {
     internal const string WorkshopPath = "Assets/Scenes/WorkshopFirstCase.unity";
-    internal const string M1Path = "Assets/Scenes/M1Platformer.unity";
+    internal const string M1Path = FirstCaseController.M1ScenePath;
+    internal static readonly string[] ScenePaths = { WorkshopPath, M1Path, VnBuild.ScenePath };
 
     [MenuItem("MangGameQA/Play First Case")]
     public static void Play()
@@ -22,10 +23,11 @@ internal static class FirstCaseBuild
     public static void VerifyScenes()
     {
         var enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
-        if (!enabled.SequenceEqual(new[] { WorkshopPath, M1Path }))
-            throw new InvalidOperationException("The workshop must start the build and M1 must remain enabled.");
+        if (!enabled.SequenceEqual(ScenePaths))
+            throw new InvalidOperationException("The build must start in the workshop and include M1 and the VN.");
 
         M1Build.VerifyAlbum();
+        VnBuild.Verify();
         EditorSceneManager.OpenScene(WorkshopPath, OpenSceneMode.Single);
         var controller = UnityEngine.Object.FindFirstObjectByType<FirstCaseController>();
         if (controller == null)
@@ -44,6 +46,12 @@ internal static class FirstCaseBuild
         VerifyDialogue(story.success, 6, 1);
         VerifyDialogue(story.none, 4, 1);
         VerifyDialogue(story.wrong, 4, 1);
+        if (story.second == null)
+            throw new InvalidOperationException("The approved second assignment dialogue is missing.");
+        VerifyDialogue(story.second.briefing, 8, 1);
+        VerifyDialogue(story.second.success, 7, 1);
+        VerifyDialogue(story.second.none, 4, 1);
+        VerifyDialogue(story.second.wrong, 4, 1);
 
         string[] spoilers = { "부활", "적·구덩이", "죽어보", "가속", "잔상", "x3", "x5", "×3", "×5" };
         string[] briefing = story.arrival.Concat(story.briefing)
@@ -51,19 +59,19 @@ internal static class FirstCaseBuild
             .Append(FirstCaseView.InspectionGuide).ToArray();
         if (briefing.Any(line => spoilers.Any(word => line.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)))
             throw new InvalidOperationException("Pre-inspection copy contains an acceleration clue.");
-        Debug.Log("[TASK-026] Workshop, approved title and M1 opening art, 28 dialogue lines, seven thoughts and M1 album verified.");
+        Debug.Log("[TASK-028] Workshop, both inspection scenes, and the approved v2.4 company dialogue verified.");
     }
 
     private static void VerifyDialogue(FirstCaseStory.Line[] lines, int lineCount, int thoughtCount)
     {
         if (lines == null || lines.Length != lineCount ||
             lines.Any(line => line == null || string.IsNullOrWhiteSpace(line.text) ||
-                line.speaker is not ("QA" or "A" or "대표")) ||
+                line.speaker is not ("QA" or "A" or "B" or "대표")) ||
             lines.Count(line => !string.IsNullOrEmpty(line.thought)) != thoughtCount ||
             lines.Any(line => !string.IsNullOrEmpty(line.thought) &&
                 (!line.thought.StartsWith("(", StringComparison.Ordinal) ||
                  !line.thought.EndsWith(")", StringComparison.Ordinal))))
-            throw new InvalidOperationException("A first-case dialogue or its approved thought is missing or malformed.");
+            throw new InvalidOperationException("A workshop line or its approved thought is missing or malformed.");
     }
 
     public static void BuildWindows()
@@ -72,10 +80,10 @@ internal static class FirstCaseBuild
         string folder = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Builds", "FirstCase");
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, "MangGameQA.exe");
-        var report = BuildPipeline.BuildPlayer(new[] { WorkshopPath, M1Path }, path,
+        var report = BuildPipeline.BuildPlayer(ScenePaths, path,
             BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded)
-            throw new InvalidOperationException($"First case Windows build failed: {report.summary.result}");
-        Debug.Log($"[TASK-026] Windows first case build succeeded: {path}");
+            throw new InvalidOperationException($"Workshop Windows build failed: {report.summary.result}");
+        Debug.Log($"[TASK-028] Windows x64 workshop build succeeded: {path}");
     }
 }

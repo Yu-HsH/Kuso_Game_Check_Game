@@ -18,19 +18,33 @@ namespace MangGameQA.Story
             public string thought;
         }
 
+        [Serializable]
+        internal sealed class Assignment
+        {
+            public Line[] briefing;
+            public Line[] success;
+            public Line[] none;
+            public Line[] wrong;
+        }
+
         public Line[] arrival;
         public Line[] briefing;
         public Line[] success;
         public Line[] none;
         public Line[] wrong;
+        public Assignment second;
 
-        public Line[] Reaction(FirstCaseOutcome outcome)
+        public Line[] Briefing(WorkshopAssignment assignment) =>
+            assignment == WorkshopAssignment.Second ? second.briefing : briefing;
+
+        public Line[] Reaction(WorkshopAssignment assignment, FirstCaseOutcome outcome)
         {
+            bool secondCase = assignment == WorkshopAssignment.Second;
             return outcome switch
             {
-                FirstCaseOutcome.Success => success,
-                FirstCaseOutcome.None => none,
-                FirstCaseOutcome.Wrong => wrong,
+                FirstCaseOutcome.Success => secondCase ? second.success : success,
+                FirstCaseOutcome.None => secondCase ? second.none : none,
+                FirstCaseOutcome.Wrong => secondCase ? second.wrong : wrong,
                 _ => throw new ArgumentOutOfRangeException(nameof(outcome))
             };
         }

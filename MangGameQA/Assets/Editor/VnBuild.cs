@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using MangGameQA.Platformer;
+using MangGameQA.Story;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -9,7 +10,7 @@ using UnityEngine;
 
 internal static class VnBuild
 {
-    internal const string ScenePath = "Assets/Scenes/ComputingClubVn.unity";
+    internal const string ScenePath = FirstCaseController.VnScenePath;
 
     [MenuItem("MangGameQA/Play First Love VN")]
     public static void Play()

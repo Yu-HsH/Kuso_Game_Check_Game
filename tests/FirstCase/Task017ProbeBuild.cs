@@ -21,7 +21,7 @@ internal static class Task017ProbeBuild
 
         Application.logMessageReceived += (message, _, _) =>
         {
-            if (message.StartsWith("[TASK-026] PASS Editor Play", StringComparison.Ordinal))
+            if (message.StartsWith("[TASK-028] PASS Editor Play", StringComparison.Ordinal))
                 EditorApplication.delayCall += () => EditorApplication.Exit(0);
             else if (message.StartsWith("[TASK-026] FAIL", StringComparison.Ordinal))
                 EditorApplication.delayCall += () => EditorApplication.Exit(1);
@@ -39,7 +39,7 @@ internal static class Task017ProbeBuild
             PlayerSettings.companyName = "MangGameQA.Validation";
             PlayerSettings.productName = "FirstCaseProbe";
             var report = BuildPipeline.BuildPlayer(
-                new[] { FirstCaseBuild.WorkshopPath, FirstCaseBuild.M1Path }, output,
+                FirstCaseBuild.ScenePaths, output,
                 BuildTarget.StandaloneWindows64, BuildOptions.Development);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Unable to build the first-case integration probe.");

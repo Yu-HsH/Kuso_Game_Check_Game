@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/M1Platformer.unity
     guid: c8516c88d8f540769c4abeced2c8a97f
+  - enabled: 1
+    path: Assets/Scenes/ComputingClubVn.unity
+    guid: 52daec8215cf44cf97b675fb2aad7acb
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

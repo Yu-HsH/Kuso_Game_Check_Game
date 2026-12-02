@@ -37,6 +37,7 @@ namespace MangGameQA.Platformer
         [SerializeField] private TMP_FontAsset font;
 
         private ScreenFade fade;
+        private Func<bool> workshopFading;
         private RawImage background;
         private Image portrait;
         private OriyuPortraitMotion portraitMotion;
@@ -70,10 +71,12 @@ namespace MangGameQA.Platformer
         internal bool IsAdvanceHeld => advanceAvailableAt > 0d;
         internal bool IsLineFullyVisible => activeText != null && activeText.maxVisibleCharacters >= characterCount;
         internal bool HasStoryFlash => storyFlash.enabled;
+        private bool IsFading => fade.Busy || workshopFading();
 
         internal ScreenFade Initialize(Action start, Action next, Action accept, Action decline,
-            Action replay, Action finish)
+            Action replay, Action finish, Func<bool> isWorkshopFading)
         {
+            workshopFading = isWorkshopFading;
             var camera = new GameObject("VN Camera", typeof(Camera)).GetComponent<Camera>();
             camera.transform.SetParent(transform, false);
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -315,7 +318,7 @@ namespace MangGameQA.Platformer
 
         private void Update()
         {
-            if (fade == null || fade.Busy)
+            if (fade == null || IsFading)
                 return;
             float delta = Time.unscaledDeltaTime;
             portraitMotion.Tick(delta);
@@ -421,7 +424,7 @@ namespace MangGameQA.Platformer
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() =>
             {
-                if (!fade.Busy)
+                if (!IsFading)
                     action();
             });
             return Label(rect, name + " Text", caption, 12, 0, w - 24, h, 27, Ink, TextAlignmentOptions.Center);

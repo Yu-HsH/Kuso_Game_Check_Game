@@ -5,6 +5,7 @@ using UnityEngine;
 namespace MangGameQA.Story
 {
     internal enum WorkshopCheckpoint { Arrival = 1, BeforeInspection, Finished }
+    internal enum WorkshopAssignment { First, Second }
     internal enum WorkshopSaveStatus { Missing, Ready, Damaged, Unavailable }
 
     [Serializable]
@@ -14,26 +15,50 @@ namespace MangGameQA.Story
         public int schemaVersion;
         public int day;
         public WorkshopCheckpoint checkpoint;
+        // A v1 file without assignment data defaults to the first inspection.
+        public WorkshopAssignment assignment;
         public string outcome;
+        public string secondOutcome;
 
-        public static WorkshopProgress At(WorkshopCheckpoint checkpoint, FirstCaseOutcome? outcome = null) =>
+        public FirstCaseOutcome? FirstResult => ParseOutcome(outcome);
+        public FirstCaseOutcome? SecondResult => ParseOutcome(secondOutcome);
+
+        public static WorkshopProgress At(WorkshopCheckpoint checkpoint, FirstCaseOutcome? outcome = null,
+            WorkshopAssignment assignment = WorkshopAssignment.First, FirstCaseOutcome? secondOutcome = null) =>
             new WorkshopProgress
             {
                 schemaVersion = CurrentSchema,
                 day = 1,
                 checkpoint = checkpoint,
-                outcome = outcome?.ToString()
+                assignment = assignment,
+                outcome = outcome?.ToString(),
+                secondOutcome = secondOutcome?.ToString()
             };
 
         public bool IsValid =>
             schemaVersion == CurrentSchema && day == 1 &&
-            (checkpoint switch
+            (assignment switch
             {
-                WorkshopCheckpoint.Arrival or WorkshopCheckpoint.BeforeInspection => string.IsNullOrEmpty(outcome),
-                WorkshopCheckpoint.Finished => outcome is nameof(FirstCaseOutcome.Success) or
-                    nameof(FirstCaseOutcome.None) or nameof(FirstCaseOutcome.Wrong),
+                WorkshopAssignment.First => string.IsNullOrEmpty(secondOutcome) &&
+                    (checkpoint switch
+                    {
+                        WorkshopCheckpoint.Arrival or WorkshopCheckpoint.BeforeInspection => string.IsNullOrEmpty(outcome),
+                        WorkshopCheckpoint.Finished => FirstResult.HasValue,
+                        _ => false
+                    }),
+                WorkshopAssignment.Second => FirstResult.HasValue &&
+                    (checkpoint == WorkshopCheckpoint.BeforeInspection && string.IsNullOrEmpty(secondOutcome) ||
+                     checkpoint == WorkshopCheckpoint.Finished && SecondResult.HasValue),
                 _ => false
             });
+
+        private static FirstCaseOutcome? ParseOutcome(string value) => value switch
+        {
+            nameof(FirstCaseOutcome.Success) => FirstCaseOutcome.Success,
+            nameof(FirstCaseOutcome.None) => FirstCaseOutcome.None,
+            nameof(FirstCaseOutcome.Wrong) => FirstCaseOutcome.Wrong,
+            _ => null
+        };
     }
 
     internal sealed class WorkshopSave
