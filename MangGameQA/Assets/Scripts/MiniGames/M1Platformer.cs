@@ -162,7 +162,8 @@ namespace MangGameQA.Platformer
             try
             {
                 yield return new WaitForEndOfFrame();
-                if (!CanCapture() || run.Attempt != attempt || !TryStoreCapture())
+                if (!CanCapture() || run.Attempt != attempt ||
+                    !EvidenceCapture.TryStore(album, new M1EvidenceAlbum.Moment(run)))
                     yield break;
 
                 captureFeedback.PlaySaved(album.Photos.Count, M1EvidenceAlbum.Capacity);
@@ -178,79 +179,6 @@ namespace MangGameQA.Platformer
 
         private bool CanCapture() =>
             started && !fade.Busy && inspection == Inspection.Active && run.Phase == RunPhase.Playing;
-
-        private bool TryStoreCapture()
-        {
-            Texture2D frame = null;
-            Texture2D thumbnail = null;
-            try
-            {
-                frame = ScreenCapture.CaptureScreenshotAsTexture();
-                if (frame == null)
-                    return false;
-
-                thumbnail = MakeThumbnail(frame);
-                if (thumbnail == frame)
-                    frame = null;
-                if (!album.TryAdd(thumbnail, new M1EvidenceAlbum.Moment(run)))
-                    return false;
-
-                thumbnail = null; // The album owns the image from this point.
-                return true;
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning("[M1] Could not capture the evidence frame: " + exception.Message);
-                return false;
-            }
-            finally
-            {
-                if (frame != null)
-                    Destroy(frame);
-                if (thumbnail != null)
-                    Destroy(thumbnail);
-            }
-        }
-
-        private static Texture2D MakeThumbnail(Texture2D frame)
-        {
-            const int maxSide = 640;
-            float scale = Mathf.Min(1f, (float)maxSide / Mathf.Max(frame.width, frame.height));
-            if (scale == 1f && (frame.isDataSRGB || QualitySettings.activeColorSpace == ColorSpace.Gamma))
-                return frame;
-
-            int width = Mathf.Max(1, Mathf.RoundToInt(frame.width * scale));
-            int height = Mathf.Max(1, Mathf.RoundToInt(frame.height * scale));
-            RenderTexture previous = RenderTexture.active;
-            bool previousSrgbWrite = GL.sRGBWrite;
-            // A framebuffer readback can already contain display colors in a linear-tagged texture.
-            // Match its sampling and write modes so resizing does not apply another gamma conversion.
-            var readWrite = frame.isDataSRGB ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
-            RenderTexture buffer = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, readWrite);
-            Texture2D image = null;
-            try
-            {
-                GL.sRGBWrite = buffer.sRGB;
-                Graphics.Blit(frame, buffer);
-                RenderTexture.active = buffer;
-                image = new Texture2D(width, height, TextureFormat.RGB24, false);
-                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                image.Apply(false, true);
-                return image;
-            }
-            catch
-            {
-                if (image != null)
-                    Destroy(image);
-                throw;
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-                GL.sRGBWrite = previousSrgbWrite;
-                RenderTexture.ReleaseTemporary(buffer);
-            }
-        }
 
         private void OnGUI()
         {

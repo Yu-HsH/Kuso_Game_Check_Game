@@ -24,9 +24,18 @@ internal static class VnBuild
         var controller = UnityEngine.Object.FindFirstObjectByType<VnController>();
         if (controller == null || controller.GetComponent<VnView>() == null)
             throw new InvalidOperationException("VN controller or view is missing.");
-        var dialogue = new SerializedObject(controller).FindProperty("dialogue").objectReferenceValue as TextAsset;
+        var settings = new SerializedObject(controller);
+        var dialogue = settings.FindProperty("dialogue").objectReferenceValue as TextAsset;
         if (dialogue == null || dialogue.name != "M2-STORY-040-v1.6")
             throw new InvalidOperationException("The approved VN dialogue asset is missing.");
+        var captureArt = settings.FindProperty("captureArt");
+        foreach (string field in new[] { "whiteFlash", "shutterCorners", "sparkleAtlas", "toast" })
+        {
+            if (captureArt.FindPropertyRelative(field).objectReferenceValue == null)
+                throw new InvalidOperationException("VN capture feedback art is missing: " + field);
+        }
+        if (settings.FindProperty("captureFont").objectReferenceValue == null)
+            throw new InvalidOperationException("VN capture feedback font is missing.");
 
         var view = new SerializedObject(controller.GetComponent<VnView>());
         foreach (string field in new[]

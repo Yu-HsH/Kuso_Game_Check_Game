@@ -10,10 +10,22 @@ internal static class VnProbeBuild
     {
         string directory = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Builds", "ComputingClubVnProbe");
         Directory.CreateDirectory(directory);
-        var build = BuildPipeline.BuildPlayer(new[] { VnBuild.ScenePath }, Path.Combine(directory, "ComputingClubVn.exe"),
-            BuildTarget.StandaloneWindows64, BuildOptions.None);
-        if (build.summary.result != BuildResult.Succeeded)
-            throw new InvalidOperationException("VN probe build failed.");
+        string company = PlayerSettings.companyName;
+        string product = PlayerSettings.productName;
+        try
+        {
+            PlayerSettings.companyName = "MangGameQA.Validation";
+            PlayerSettings.productName = "FirstLoveVnProbe";
+            var build = BuildPipeline.BuildPlayer(new[] { VnBuild.ScenePath }, Path.Combine(directory, "ComputingClubVn.exe"),
+                BuildTarget.StandaloneWindows64, BuildOptions.None);
+            if (build.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("VN probe build failed.");
+        }
+        finally
+        {
+            PlayerSettings.companyName = company;
+            PlayerSettings.productName = product;
+        }
     }
 
     public static void Play() => VnBuild.Play();

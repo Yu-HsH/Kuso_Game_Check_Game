@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace MangGameQA.Platformer
 {
-    public sealed class VnView : MonoBehaviour
+    public sealed partial class VnView : MonoBehaviour
     {
         private static readonly Color Ink = new Color32(58, 34, 52, 255);
         private static readonly Color Cream = new Color32(255, 247, 244, 255);
@@ -68,6 +68,8 @@ namespace MangGameQA.Platformer
         private float transitionTime;
 
         internal bool IsAdvanceHeld => advanceAvailableAt > 0d;
+        internal bool IsLineFullyVisible => activeText != null && activeText.maxVisibleCharacters >= characterCount;
+        internal bool HasStoryFlash => storyFlash.enabled;
 
         internal ScreenFade Initialize(Action start, Action next, Action accept, Action decline,
             Action replay, Action finish)
@@ -99,6 +101,7 @@ namespace MangGameQA.Platformer
             backing.raycastTarget = false;
 
             var stage = FirstCaseView.Layer(canvasRoot.transform, "VN Stage", 0, 0, 1600, 900);
+            storyStage = stage;
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
             stage.anchoredPosition = Vector2.zero;
             background = Picture(stage, "VN Background", campus, 0, 0, 1600, 900);
@@ -290,6 +293,9 @@ namespace MangGameQA.Platformer
             choices.gameObject.SetActive(false);
             recap.gameObject.SetActive(active == recap);
             complete.gameObject.SetActive(active == complete);
+            review.gameObject.SetActive(active == review);
+            reviewResult.gameObject.SetActive(active == reviewResult);
+            captureBadge.gameObject.SetActive(active == dialogue || active == recap);
         }
 
         private void BeginTyping(TMP_Text text, TMP_Text button, string value, float holdSeconds = 0f)

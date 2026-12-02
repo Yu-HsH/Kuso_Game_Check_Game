@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-internal sealed class VnProbe : MonoBehaviour
+internal sealed partial class VnProbe : MonoBehaviour
 {
     private const string Accept = "VN Accept";
     private const string Decline = "VN Decline";
@@ -58,6 +58,8 @@ internal sealed class VnProbe : MonoBehaviour
         Application.runInBackground = true;
         deadline = Time.realtimeSinceStartup + 120f;
         yield return new WaitUntil(() => GameObject.Find("VN Start") != null);
+        FindFirstObjectByType<VnController>().RequestCapture();
+        Require(Book().Photos.Count == 0, "Title accepted an evidence photo.");
         if (evidence != null)
         {
             Directory.CreateDirectory(evidence);
@@ -74,6 +76,8 @@ internal sealed class VnProbe : MonoBehaviour
         if (relaunch)
         {
             ExpectLine(AcceptNormal);
+            yield return Ending(AcceptNormal, true, null);
+            yield return Finish();
             Debug.Log("[TASK-034] PASS fresh Windows process shows the prologue and forgets the preceding run");
             Application.Quit(0);
             yield break;
@@ -83,6 +87,7 @@ internal sealed class VnProbe : MonoBehaviour
         {
             RevealForProof();
             yield return Screenshot("normal-accept-720.png");
+            yield return VerifyNormalPhotos();
         }
         yield return Ending(AcceptNormal, true, null);
         yield return Finish();
@@ -109,12 +114,17 @@ internal sealed class VnProbe : MonoBehaviour
         yield return Ending(AcceptNormal, true, null);
         Debug.Log("[TASK-034] PASS repeated decline and accept both normal");
 
+        if (evidence != null)
+            yield return VerifyAdditionalInspection();
         var controller = FindFirstObjectByType<VnController>();
         typeof(VnController).GetField("memoryBugEnabled", BindingFlags.Instance | BindingFlags.NonPublic)
             .SetValue(controller, false);
-        yield return Choose("VN Replay", Decline);
-        yield return Ending(DeclineNormal, false, null);
+        bool acceptWithBugOff = evidence != null;
+        yield return Choose("VN Replay", acceptWithBugOff ? Accept : Decline);
+        yield return Ending(acceptWithBugOff ? AcceptNormal : DeclineNormal, acceptWithBugOff, null);
         Debug.Log("[TASK-034] PASS bug OFF opposite-choice replay is normal");
+        if (evidence != null)
+            yield return VerifyValidSubmission();
         Debug.Log("[Expression FX] PASS six expression states, four portrait motions, and local scene transitions");
         Debug.Log("[VN Transition] PASS fade-out, covered screen swap, and fade-in on both chapter routes");
 
@@ -136,7 +146,12 @@ internal sealed class VnProbe : MonoBehaviour
     {
         Click(entry);
         yield return VerifySceneFade(entry, "VN Line", expectBlackHold: entry == "VN Start");
-        if (entry == "VN Start")
+        yield return ReadThroughChoice(choice, firstVisit: entry == "VN Start");
+    }
+
+    private IEnumerator ReadThroughChoice(string choice, bool firstVisit)
+    {
+        if (firstVisit)
         {
             yield return VerifyPrologue();
             ExpectLine(AfterClass);
@@ -153,7 +168,7 @@ internal sealed class VnProbe : MonoBehaviour
         ExpectLine("안녕! 오늘 수업 끝나고 시간 있어?");
         Require(Label("VN Speaker").text == "오리유", "The heroine nameplate is wrong.");
         yield return Advance("VN Next", "VN Line");
-        if (entry == "VN Start")
+        if (firstVisit)
         {
             foreach (var line in new[]
             {
@@ -358,13 +373,6 @@ internal sealed class VnProbe : MonoBehaviour
             yield return Screenshot(proof + "-clear.png");
     }
 
-    private IEnumerator Finish()
-    {
-        Click("VN Finish");
-        yield return VerifySceneFade("VN Finish", "VN Start");
-        Require(GameObject.Find("VN Start") != null, "Finishing did not return the standalone VN to its title.");
-    }
-
     private IEnumerator VerifyMemoryHold(string firstLine, bool revealManually, string proof)
     {
         var line = Label("VN Line");
@@ -382,7 +390,10 @@ internal sealed class VnProbe : MonoBehaviour
             "The memory hold did not disable the regular next button at text completion.");
         Click("VN Next", expectInteractable: false);
         if (proof != null && evidence != null)
+        {
             yield return Screenshot(proof + "-memory.png");
+            yield return VerifyMemoryPhoto(revealManually);
+        }
 
         while (Time.unscaledTimeAsDouble < revealedAt + 5.8d)
         {
