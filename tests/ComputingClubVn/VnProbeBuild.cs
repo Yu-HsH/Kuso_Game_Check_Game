@@ -11,7 +11,7 @@ internal static class VnProbeBuild
         string directory = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Builds", "ComputingClubVnProbe");
         Directory.CreateDirectory(directory);
         var build = BuildPipeline.BuildPlayer(new[] { VnBuild.ScenePath }, Path.Combine(directory, "ComputingClubVn.exe"),
-            BuildTarget.StandaloneWindows64, BuildOptions.Development);
+            BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (build.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("VN probe build failed.");
     }

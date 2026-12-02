@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace MangGameQA
 {
-    // One overlay covers VN stage changes and survives additive scene loads.
+    // Draws on its host canvas. The shared instance also survives additive scene loads.
     internal sealed class ScreenFade : MonoBehaviour
     {
         private const float HalfSeconds = 0.30f;
@@ -19,17 +19,19 @@ namespace MangGameQA
         public static ScreenFade GetOrCreate()
         {
             if (current == null)
-                current = new GameObject("Screen Fade", typeof(Canvas), typeof(GraphicRaycaster))
-                    .AddComponent<ScreenFade>();
+            {
+                var root = new GameObject("Screen Fade", typeof(Canvas), typeof(GraphicRaycaster));
+                DontDestroyOnLoad(root);
+                var canvas = root.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = short.MaxValue;
+                current = root.AddComponent<ScreenFade>();
+            }
             return current;
         }
 
         private void Awake()
         {
-            DontDestroyOnLoad(gameObject);
-            var canvas = GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = short.MaxValue;
             shade = new GameObject("Fade Shade", typeof(Image)).GetComponent<Image>();
             var rect = shade.rectTransform;
             rect.SetParent(transform, false);
@@ -74,6 +76,7 @@ namespace MangGameQA
         private IEnumerator Transition(IEnumerator change, float halfSeconds, float blackHoldSeconds)
         {
             SetOpacity(0f);
+            shade.transform.SetAsLastSibling();
             shade.gameObject.SetActive(true);
             try
             {

@@ -358,7 +358,7 @@ internal sealed class VnProbe : MonoBehaviour
             yield return Screenshot(proof + "-clear.png");
     }
 
-    private static IEnumerator Finish()
+    private IEnumerator Finish()
     {
         Click("VN Finish");
         yield return VerifySceneFade("VN Finish", "VN Start");
@@ -400,22 +400,25 @@ internal sealed class VnProbe : MonoBehaviour
         Debug.Log($"[VN Transition] PASS memory advance unlocked after {elapsed:F3}s ({(revealManually ? "reveal click" : "natural typing")}); no automatic advance");
     }
 
-    private static IEnumerator VerifySceneFade(string before, string after, bool expectBlackHold = false) =>
+    private IEnumerator VerifySceneFade(string before, string after, bool expectBlackHold = false) =>
         VerifySceneFade(() => GameObject.Find(before) != null, () => GameObject.Find(after) != null,
             before + " to " + after, expectBlackHold);
 
-    private static IEnumerator VerifySceneFade(Func<bool> outgoing, Func<bool> incoming, string transition,
+    private IEnumerator VerifySceneFade(Func<bool> outgoing, Func<bool> incoming, string transition,
         bool expectBlackHold)
     {
-        var fade = ScreenFade.GetOrCreate();
-        var shade = GameObject.Find("Fade Shade")?.GetComponent<Image>();
-        Require(fade.Busy && shade != null && shade.raycastTarget, $"No input-blocking fade for {transition}.");
+        var fade = VnFade();
+        var shade = fade.transform.Find("Fade Shade")?.GetComponent<Image>();
+        Require(fade.Busy && shade != null && shade.gameObject.activeInHierarchy && shade.raycastTarget,
+            $"No input-blocking fade for {transition}.");
         bool dimmed = false;
         bool switched = false;
         bool brightened = false;
         double startedAt = Time.unscaledTimeAsDouble;
         double? blackAt = null;
         double? fadeInAt = null;
+        bool verifyRenderedBlack = expectBlackHold && evidence != null;
+        Texture2D blackFrame = null;
         while (fade.Busy)
         {
             float alpha = shade.color.a;
@@ -443,6 +446,15 @@ internal sealed class VnProbe : MonoBehaviour
             }
             if (expectBlackHold && switched)
                 Require(Label("VN Line").maxVisibleCharacters == 0, "Typing began before the fade-in finished.");
+            if (verifyRenderedBlack && blackFrame == null && switched && alpha == 1f &&
+                Time.unscaledTimeAsDouble >= blackAt.Value + 0.25d)
+            {
+                yield return new WaitForEndOfFrame();
+                Require(fade.Busy && fade.Opacity == 1f, "The framebuffer sample missed the blackout.");
+                blackFrame = ScreenCapture.CaptureScreenshotAsTexture();
+                Require(blackFrame != null && blackFrame.width == Screen.width && blackFrame.height == Screen.height,
+                    "The blackout framebuffer is missing or cropped.");
+            }
             yield return null;
         }
         Require(dimmed && switched && brightened && !shade.gameObject.activeSelf,
@@ -457,6 +469,27 @@ internal sealed class VnProbe : MonoBehaviour
                 Math.Abs(fadeIn - 0.5d) < 0.15d,
                 $"Wrong timing for {transition}: {fadeOut:F3}s / {blackHold:F3}s / {fadeIn:F3}s.");
             Debug.Log($"[VN Transition] PASS {transition} fade out / black / fade in: {fadeOut:F3}s / {blackHold:F3}s / {fadeIn:F3}s");
+        }
+        if (verifyRenderedBlack)
+        {
+            Require(blackFrame != null, $"No rendered blackout sample for {transition}.");
+            int maxRgb = 0;
+            int visiblePixels = 0;
+            var pixels = blackFrame.GetPixels32();
+            foreach (var pixel in pixels)
+            {
+                int rgb = Math.Max(pixel.r, Math.Max(pixel.g, pixel.b));
+                maxRgb = Math.Max(maxRgb, rgb);
+                if (rgb != 0)
+                    visiblePixels++;
+            }
+            string frameFile = $"blackout-{transition.Replace(' ', '-').ToLowerInvariant()}-{blackFrame.height}.png";
+            File.WriteAllBytes(Path.Combine(evidence, frameFile), blackFrame.EncodeToPNG());
+            Destroy(blackFrame);
+            Require(visiblePixels == 0,
+                $"{transition} framebuffer still has {visiblePixels}/{pixels.Length} visible pixels (max RGB {maxRgb}).");
+            Debug.Log($"[VN Transition] PASS {transition} fully black over {pixels.Length} pixels (max RGB {maxRgb})");
+            yield return null;
         }
     }
 
@@ -496,7 +529,8 @@ internal sealed class VnProbe : MonoBehaviour
         yield return null;
     }
 
-    private static WaitUntil Fade() => new WaitUntil(() => !ScreenFade.GetOrCreate().Busy);
+    private static ScreenFade VnFade() => GameObject.Find("VN Canvas").GetComponent<ScreenFade>();
+    private static WaitUntil Fade() => new WaitUntil(() => !VnFade().Busy);
     private static TMP_Text Label(string name) => GameObject.Find(name)?.GetComponent<TMP_Text>();
     private static Image Portrait() => GameObject.Find("VN Portrait").GetComponent<Image>();
     private static bool Neutral(RectTransform pose) => pose.anchoredPosition == Vector2.zero &&

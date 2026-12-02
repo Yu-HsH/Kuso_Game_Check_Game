@@ -64,9 +64,8 @@ namespace MangGameQA.Platformer
             script = JsonUtility.FromJson<Script>(dialogue.text);
             // Skip the opening reunion narration and replay only the two existing questions.
             replayIntro = new[] { script.intro[1], script.intro[script.intro.Length - 1] };
-            fade = ScreenFade.GetOrCreate();
             view = GetComponent<VnView>();
-            view.Initialize(fade, StartNew, Advance, () => Select(Choice.Accept), () => Select(Choice.Decline),
+            fade = view.Initialize(StartNew, Advance, () => Select(Choice.Accept), () => Select(Choice.Decline),
                 Replay, Finish);
             ShowTitle();
         }

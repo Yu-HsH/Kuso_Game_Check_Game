@@ -69,10 +69,9 @@ namespace MangGameQA.Platformer
 
         internal bool IsAdvanceHeld => advanceAvailableAt > 0d;
 
-        internal void Initialize(ScreenFade transition, Action start, Action next, Action accept, Action decline,
+        internal ScreenFade Initialize(Action start, Action next, Action accept, Action decline,
             Action replay, Action finish)
         {
-            fade = transition;
             var camera = new GameObject("VN Camera", typeof(Camera)).GetComponent<Camera>();
             camera.transform.SetParent(transform, false);
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -153,6 +152,10 @@ namespace MangGameQA.Platformer
             Button(complete, "VN Replay", "처음부터 다시", 203, 179, 332, 78, secondaryButton, replay);
             Button(complete, "VN Finish", "검수 마치기", 585, 179, 332, 78, primaryButton, finish);
             storyFlash = Picture(stage, "VN Story Flash", photoFlash, 0, 0, 1600, 900);
+
+            // The screen shade is drawn above the entire story UI within the same canvas.
+            fade = canvasRoot.AddComponent<ScreenFade>();
+            return fade;
         }
 
         internal void ShowTitle()
