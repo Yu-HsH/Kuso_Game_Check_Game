@@ -17,6 +17,8 @@ internal sealed class VnProbe : MonoBehaviour
     private const string DeclineNormal = "아쉽다. 알겠어. 그럼 난 먼저 과제하러 갈게. 마감이 내일이거든.";
     private const string AcceptMemory = "……아까는 싫다고 했잖아.";
     private const string DeclineMemory = "……아까는 같이 간다고 했잖아.";
+    private const string BeforeClass = "다음 강의 시간이 다가와 둘은 인사를 나누고 헤어졌다.";
+    private const string AfterClass = "마지막 수업을 마치고 정문으로 향하던 순간, 뒤에서 익숙한 목소리가 들렸다.";
     private const string AcceptRecap = "둘은 돌아가는 길에 수업 이야기와 별것 아닌 농담을 주고받으며 몇 번이나 웃었다. 아직 할 일은 잔뜩 남았지만, 오늘만큼은 헤어지는 게 조금 아쉬웠다.";
     private const string DeclineRecap = "제안을 거절한 뒤 두 사람은 각자 집으로 향했다. 둘 다 밀린 과제를 하다 보니, 어느새 밤이 깊었다.";
     private string evidence;
@@ -114,6 +116,7 @@ internal sealed class VnProbe : MonoBehaviour
         yield return Ending(DeclineNormal, false, null);
         Debug.Log("[TASK-034] PASS bug OFF opposite-choice replay is normal");
         Debug.Log("[Expression FX] PASS six expression states, four portrait motions, and local scene transitions");
+        Debug.Log("[VN Transition] PASS fade-out, covered screen swap, and fade-in on both chapter routes");
 
         if (evidence == null)
             Debug.Log("[TASK-034] PASS Unity Editor Play standalone VN flow");
@@ -132,9 +135,21 @@ internal sealed class VnProbe : MonoBehaviour
     private IEnumerator Choose(string entry, string choice)
     {
         Click(entry);
-        yield return Fade();
+        yield return VerifySceneFade(entry, "VN Line");
         if (entry == "VN Start")
+        {
             yield return VerifyPrologue();
+            ExpectLine(AfterClass);
+            Require(Label("VN Speaker").text == "내레이션" && !Portrait().enabled,
+                "The post-class narration and unseen voice did not precede the reunion.");
+            if (evidence != null)
+            {
+                RevealForProof();
+                yield return Screenshot($"reunion-after-class-{Screen.height}.png");
+            }
+            yield return Advance("VN Next", "VN Line");
+            Require(Portrait().enabled, "Oriyu did not appear at the first reunion greeting.");
+        }
         ExpectLine("안녕! 오늘 수업 끝나고 시간 있어?");
         Require(Label("VN Speaker").text == "오리유", "The heroine nameplate is wrong.");
         yield return Advance("VN Next", "VN Line");
@@ -167,7 +182,8 @@ internal sealed class VnProbe : MonoBehaviour
         var source = (TextAsset)typeof(VnController).GetField("dialogue", BindingFlags.Instance | BindingFlags.NonPublic)
             .GetValue(controller);
         var lines = JsonUtility.FromJson<Prologue>(source.text).prologue;
-        Require(lines.Length == 26 && lines[0].id == "VN-P00-01" && lines[25].id == "VN-P04-06",
+        Require(lines.Length == 26 && lines[0].id == "VN-P00-01" && lines[25].id == "VN-P04-06" &&
+            lines[25].text == BeforeClass,
             "The approved first-visit prologue is incomplete.");
         Require(lines[8].text == "매일 한 장씩? 그렇게 찍을 게 많아?" &&
             lines[11].text == "응! 저 벤치 뒤로 벚꽃이 딱 보이잖아. 이번엔 꽤 괜찮은 사진이 나올 것 같아!",
@@ -230,11 +246,17 @@ internal sealed class VnProbe : MonoBehaviour
                     yield return new WaitUntil(() => !flash.enabled);
                 yield return Screenshot("prologue-" + line.id + "-" + Screen.height + ".png");
             }
+            if (evidence != null && line.id == "VN-P04-06")
+            {
+                RevealForProof();
+                yield return Screenshot($"parting-before-class-{Screen.height}.png");
+            }
             index++;
             yield return Advance("VN Next", "VN Line");
         }
-        yield return Fade();
-        Debug.Log("[TASK-034] PASS 26 first-visit prologue lines with v1.6 P02 and correct speakers");
+        yield return VerifySceneFade(() => Label("VN Line")?.text == BeforeClass,
+            () => Label("VN Line")?.text == AfterClass, "parting to reunion");
+        Debug.Log("[TASK-034] PASS 26 first-visit prologue lines and separate post-class narration after the fade");
     }
 
     private IEnumerator VerifyMotion(Line line, RectTransform pose)
@@ -281,14 +303,7 @@ internal sealed class VnProbe : MonoBehaviour
                 !GameObject.Find("VN Story Flash").GetComponent<RawImage>().enabled &&
                 !GameObject.Find("VN Story Photo").GetComponent<RawImage>().enabled,
                 "The memory reaction moved, flashed or replaced the campus.");
-            // Reveal the text but leave the reaction onscreen until the next player action.
-            var line = Label("VN Line");
-            if (line.maxVisibleCharacters < line.textInfo.characterCount)
-                Click("VN Next");
-            yield return new WaitForSecondsRealtime(0.15f);
-            ExpectLine(firstLine);
-            if (proof != null && evidence != null)
-                yield return Screenshot(proof + "-memory.png");
+            yield return VerifyMemoryHold(firstLine, accepted, proof);
             var portrait = Portrait();
             Vector2 position = portrait.rectTransform.anchoredPosition;
             Vector2 size = portrait.rectTransform.sizeDelta;
@@ -327,13 +342,13 @@ internal sealed class VnProbe : MonoBehaviour
             ExpectLine("오늘 제일 많이 웃은 사진이잖아. 그런 건 남겨둬야지.");
         }
         yield return Advance("VN Next", "VN Line");
-        Require(ScreenFade.GetOrCreate().Busy, "Ending did not go through a fade.");
-        yield return Fade();
+        yield return VerifySceneFade("VN Line", "VN Recap Text");
         Require(!GameObject.Find("VN Background").GetComponent<RawImage>().enabled &&
             GameObject.Find("VN Line") == null && GameObject.Find("VN Chapter Title") == null,
             "CG, spoken dialogue, or chapter controls leaked into the recap.");
         Require(Label("VN Recap Text").text == (accepted ? AcceptRecap : DeclineRecap), "Wrong ending recap.");
         yield return Advance("VN Recap Next", "VN Recap Text");
+        yield return VerifySceneFade("VN Recap Text", "VN Chapter Title");
         Require(Label("VN Chapter Title").text == "챕터 1 클리어" && GameObject.Find("VN Replay") != null &&
             GameObject.Find("VN Finish") != null, "The approved chapter end controls are missing.");
         if (proof != null && evidence != null)
@@ -343,8 +358,81 @@ internal sealed class VnProbe : MonoBehaviour
     private static IEnumerator Finish()
     {
         Click("VN Finish");
-        yield return Fade();
+        yield return VerifySceneFade("VN Finish", "VN Start");
         Require(GameObject.Find("VN Start") != null, "Finishing did not return the standalone VN to its title.");
+    }
+
+    private IEnumerator VerifyMemoryHold(string firstLine, bool revealManually, string proof)
+    {
+        var line = Label("VN Line");
+        var next = GameObject.Find("VN Next").GetComponent<Button>();
+        Require(next.IsInteractable() && line.maxVisibleCharacters < line.textInfo.characterCount,
+            "The memory line was locked before the full text could be revealed.");
+        if (revealManually)
+            Click("VN Next");
+        else
+            yield return new WaitUntil(() => line.maxVisibleCharacters >= line.textInfo.characterCount);
+
+        double revealedAt = Time.unscaledTimeAsDouble;
+        Require(!next.IsInteractable() && Label("VN Next Text").text == "잠시 대기",
+            "The memory hold did not begin at text completion.");
+        Click("VN Next", expectInteractable: false);
+        if (proof != null && evidence != null)
+            yield return Screenshot(proof + "-memory.png");
+
+        while (Time.unscaledTimeAsDouble < revealedAt + 5.8d)
+        {
+            Require(!next.IsInteractable() && line.text == firstLine && Neutral(Portrait().rectTransform),
+                "The held memory line or portrait changed early.");
+            yield return null;
+        }
+        Click("VN Next", expectInteractable: false);
+        yield return new WaitUntil(next.IsInteractable);
+        double elapsed = Time.unscaledTimeAsDouble - revealedAt;
+        Require(elapsed >= 5.95d && elapsed < 6.5d && Label("VN Next Text").text == "다음",
+            $"The memory advance returned at {elapsed:F3}s with the wrong timing or label.");
+        yield return null;
+        ExpectLine(firstLine);
+        Debug.Log($"[VN Transition] PASS memory advance unlocked after {elapsed:F3}s ({(revealManually ? "reveal click" : "natural typing")}); no automatic advance");
+    }
+
+    private static IEnumerator VerifySceneFade(string before, string after) =>
+        VerifySceneFade(() => GameObject.Find(before) != null, () => GameObject.Find(after) != null,
+            before + " to " + after);
+
+    private static IEnumerator VerifySceneFade(Func<bool> outgoing, Func<bool> incoming, string transition)
+    {
+        var fade = ScreenFade.GetOrCreate();
+        var shade = GameObject.Find("Fade Shade")?.GetComponent<Image>();
+        Require(fade.Busy && shade != null && shade.raycastTarget, $"No input-blocking fade for {transition}.");
+        bool dimmed = false;
+        bool switched = false;
+        bool brightened = false;
+        while (fade.Busy)
+        {
+            float alpha = shade.color.a;
+            bool partial = alpha > 0.03f && alpha < 0.97f;
+            Require(shade.color.maxColorComponent == 0f && Mathf.Approximately(alpha, fade.Opacity),
+                "The VN fade shade has the wrong color or opacity.");
+            if (!incoming())
+            {
+                Require(!switched && outgoing(), "Fade removed the outgoing screen too early.");
+                dimmed |= partial;
+            }
+            else if (!switched)
+            {
+                Require(!outgoing() && alpha >= 0.999f,
+                    "The VN screen changed while the previous screen was still visible.");
+                switched = true;
+            }
+            else
+            {
+                brightened |= partial;
+            }
+            yield return null;
+        }
+        Require(dimmed && switched && brightened && !shade.gameObject.activeSelf,
+            $"The fade for {transition} was incomplete.");
     }
 
     private static IEnumerator Advance(string button, string labelName)
@@ -398,11 +486,12 @@ internal sealed class VnProbe : MonoBehaviour
             Click("VN Next");
     }
 
-    private static void Click(string name)
+    private static void Click(string name, bool expectInteractable = true)
     {
         Canvas.ForceUpdateCanvases();
         var button = GameObject.Find(name)?.GetComponent<Button>();
-        Require(button != null && button.IsInteractable() && EventSystem.current != null, "Button not available: " + name);
+        Require(button != null && button.IsInteractable() == expectInteractable && EventSystem.current != null,
+            "Unexpected button availability: " + name);
         if (!Application.isBatchMode)
         {
             var corners = new Vector3[4];

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace MangGameQA
 {
-    // One overlay survives the additive M1 load and its later unload.
+    // One overlay covers VN stage changes and survives additive scene loads.
     internal sealed class ScreenFade : MonoBehaviour
     {
         private const float HalfSeconds = 0.30f;
@@ -39,7 +39,7 @@ namespace MangGameQA
             shade.gameObject.SetActive(false);
         }
 
-        public void Run(Action change) => Run(Apply(change));
+        public void Run(Action change, float halfSeconds = HalfSeconds) => Run(Apply(change), halfSeconds);
 
         public void UseImmediateMode(bool active)
         {
@@ -59,25 +59,27 @@ namespace MangGameQA
             GUI.color = original;
         }
 
-        public void Run(IEnumerator change)
+        public void Run(IEnumerator change) => Run(change, HalfSeconds);
+
+        private void Run(IEnumerator change, float halfSeconds)
         {
             if (Busy)
                 return;
 
             Busy = true;
-            StartCoroutine(Transition(change));
+            StartCoroutine(Transition(change, halfSeconds));
         }
 
-        private IEnumerator Transition(IEnumerator change)
+        private IEnumerator Transition(IEnumerator change, float halfSeconds)
         {
             SetOpacity(0f);
             shade.gameObject.SetActive(true);
             try
             {
-                yield return Ramp(0f, 1f);
+                yield return Ramp(0f, 1f, halfSeconds);
                 yield return null;
                 yield return change;
-                yield return Ramp(1f, 0f);
+                yield return Ramp(1f, 0f, halfSeconds);
             }
             finally
             {
@@ -87,13 +89,13 @@ namespace MangGameQA
             }
         }
 
-        private IEnumerator Ramp(float from, float to)
+        private IEnumerator Ramp(float from, float to, float seconds)
         {
             float start = Time.unscaledTime;
             float fraction;
             do
             {
-                fraction = Mathf.Clamp01((Time.unscaledTime - start) / HalfSeconds);
+                fraction = Mathf.Clamp01((Time.unscaledTime - start) / seconds);
                 SetOpacity(Mathf.Lerp(from, to, fraction));
                 yield return null;
             } while (fraction < 1f);

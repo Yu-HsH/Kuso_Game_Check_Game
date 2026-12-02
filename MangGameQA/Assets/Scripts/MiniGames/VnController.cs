@@ -8,6 +8,9 @@ namespace MangGameQA.Platformer
         private enum Stage { Title, Prologue, Intro, Choice, Reaction, Ending, Recap, Complete }
         private enum Choice { Accept, Decline }
 
+        private const float SceneFadeHalfSeconds = 0.40f;
+        private const float MemoryLineHoldSeconds = 6f;
+
         [Serializable]
         private sealed class Dialogue
         {
@@ -16,6 +19,7 @@ namespace MangGameQA.Platformer
             public string text;
             public string visual;
             public bool flash;
+            public bool hidePortrait;
         }
 
         [Serializable]
@@ -56,8 +60,8 @@ namespace MangGameQA.Platformer
         private void Start()
         {
             script = JsonUtility.FromJson<Script>(dialogue.text);
-            // Reuse the two approved questions and skip their first-visit conversation on replay.
-            replayIntro = new[] { script.intro[0], script.intro[script.intro.Length - 1] };
+            // Skip the opening reunion narration and replay only the two existing questions.
+            replayIntro = new[] { script.intro[1], script.intro[script.intro.Length - 1] };
             fade = ScreenFade.GetOrCreate();
             view = GetComponent<VnView>();
             view.Initialize(fade, StartNew, Advance, () => Select(Choice.Accept), () => Select(Choice.Decline),
@@ -76,7 +80,7 @@ namespace MangGameQA.Platformer
         private void StartNew()
         {
             if (stage == Stage.Title)
-                fade.Run(() =>
+                FadeTo(() =>
                 {
                     view.ShowCampus();
                     BeginDialogue(Stage.Prologue, script.prologue);
@@ -102,7 +106,7 @@ namespace MangGameQA.Platformer
 
         private void Advance()
         {
-            if (lastAdvanceFrame == Time.frameCount)
+            if (fade.Busy || view.IsAdvanceHeld || lastAdvanceFrame == Time.frameCount)
                 return;
             lastAdvanceFrame = Time.frameCount;
             if (view.CompleteTyping())
@@ -110,8 +114,11 @@ namespace MangGameQA.Platformer
 
             if (stage == Stage.Recap)
             {
-                stage = Stage.Complete;
-                view.ShowComplete();
+                FadeTo(() =>
+                {
+                    stage = Stage.Complete;
+                    view.ShowComplete();
+                });
                 return;
             }
             if (stage != Stage.Prologue && stage != Stage.Intro && stage != Stage.Reaction && stage != Stage.Ending)
@@ -126,21 +133,21 @@ namespace MangGameQA.Platformer
             switch (stage)
             {
                 case Stage.Prologue:
-                    fade.Run(() => BeginDialogue(Stage.Intro, script.intro));
+                    FadeTo(() => BeginDialogue(Stage.Intro, script.intro));
                     break;
                 case Stage.Intro:
                     stage = Stage.Choice;
                     view.ShowChoices();
                     break;
                 case Stage.Reaction:
-                    fade.Run(() =>
+                    FadeTo(() =>
                     {
                         view.ShowEnding(currentChoice == Choice.Accept);
                         BeginDialogue(Stage.Ending, CurrentEnding.cg);
                     });
                     break;
                 case Stage.Ending:
-                    fade.Run(() =>
+                    FadeTo(() =>
                     {
                         stage = Stage.Recap;
                         view.ShowRecap(CurrentEnding.recap);
@@ -163,9 +170,11 @@ namespace MangGameQA.Platformer
             bool normalAcceptance = stage == Stage.Reaction && !memoryEvent && currentChoice == Choice.Accept &&
                 lineIndex == 0;
             var line = sequence[lineIndex];
-            bool heroinePresent = stage != Stage.Ending && (stage != Stage.Prologue || lineIndex >= 2);
+            bool heroinePresent = !line.hidePortrait && stage != Stage.Ending &&
+                (stage != Stage.Prologue || lineIndex >= 2);
             var cue = VnLineCue.For(line.id, frozen, normalAcceptance);
-            view.ShowLine(line.speaker, line.text, heroinePresent, cue, line.visual, line.flash);
+            view.ShowLine(line.speaker, line.text, heroinePresent, cue, line.visual, line.flash,
+                frozen ? MemoryLineHoldSeconds : 0f);
         }
 
         private void Replay()
@@ -174,13 +183,15 @@ namespace MangGameQA.Platformer
                 return;
             // Only replay inside the VN retains the immediately preceding completed choice.
             previousChoice = memoryBugEnabled ? currentChoice : null;
-            fade.Run(ShowReplayIntro);
+            FadeTo(ShowReplayIntro);
         }
 
         private void Finish()
         {
             if (stage == Stage.Complete)
-                fade.Run(ShowTitle);
+                FadeTo(ShowTitle);
         }
+
+        private void FadeTo(Action change) => fade.Run(change, SceneFadeHalfSeconds);
     }
 }

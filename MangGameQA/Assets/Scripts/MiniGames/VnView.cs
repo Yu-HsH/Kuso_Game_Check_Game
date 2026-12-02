@@ -56,13 +56,18 @@ namespace MangGameQA.Platformer
         private TMP_Text recapText;
         private TMP_Text activeText;
         private TMP_Text activeButton;
+        private Button nextButton;
         private TMP_Text nextText;
         private TMP_Text recapNextText;
         private int characterCount;
         private float typingTime;
+        private float advanceHoldSeconds;
+        private double advanceAvailableAt;
         private float flashRemaining;
         private VnLineTransition lineTransition;
         private float transitionTime;
+
+        internal bool IsAdvanceHeld => advanceAvailableAt > 0d;
 
         internal void Initialize(ScreenFade transition, Action start, Action next, Action accept, Action decline,
             Action replay, Action finish)
@@ -132,6 +137,7 @@ namespace MangGameQA.Platformer
                 TextAlignmentOptions.Center);
             lineText = Label(dialogue, "VN Line", "", 68, 63, 1270, 82, 33, Ink, TextAlignmentOptions.TopLeft);
             nextText = Button(dialogue, "VN Next", "다음", 1120, 139, 241, 59, primaryButton, next);
+            nextButton = nextText.GetComponentInParent<Button>();
 
             choices = FirstCaseView.Layer(stage, "VN Choices", 505, 427, 590, 184);
             Button(choices, "VN Accept", "좋아, 같이 가자", 0, 0, 590, 78, primaryButton, accept);
@@ -168,16 +174,16 @@ namespace MangGameQA.Platformer
         internal void ShowChoices()
         {
             CompleteLineEffects();
-            nextText.transform.parent.gameObject.SetActive(false);
+            nextButton.gameObject.SetActive(false);
             choices.gameObject.SetActive(true);
         }
 
         internal void ShowLine(string speaker, string text, bool heroinePresent, VnLineCue cue,
-            string visual, bool flash)
+            string visual, bool flash, float holdSeconds)
         {
             CompleteLineEffects();
             Activate(dialogue);
-            nextText.transform.parent.gameObject.SetActive(true);
+            nextButton.gameObject.SetActive(true);
             speakerText.text = speaker;
             portrait.enabled = heroinePresent;
             portrait.sprite = cue.Expression switch
@@ -203,7 +209,7 @@ namespace MangGameQA.Platformer
                 storyFlash.color = WithAlpha(CaptureFlashPreference.Strength);
                 storyFlash.enabled = true;
             }
-            BeginTyping(lineText, nextText, text);
+            BeginTyping(lineText, nextText, text, holdSeconds);
         }
 
         internal void ShowEnding(bool accepted)
@@ -274,6 +280,8 @@ namespace MangGameQA.Platformer
         private void Activate(RectTransform active)
         {
             activeText = null;
+            advanceAvailableAt = 0d;
+            nextButton.interactable = true;
             title.gameObject.SetActive(active == title);
             dialogue.gameObject.SetActive(active == dialogue);
             choices.gameObject.SetActive(false);
@@ -281,16 +289,19 @@ namespace MangGameQA.Platformer
             complete.gameObject.SetActive(active == complete);
         }
 
-        private void BeginTyping(TMP_Text text, TMP_Text button, string value)
+        private void BeginTyping(TMP_Text text, TMP_Text button, string value, float holdSeconds = 0f)
         {
             activeText = text;
             activeButton = button;
             typingTime = 0f;
+            advanceHoldSeconds = holdSeconds;
             text.text = value;
             text.maxVisibleCharacters = 0;
             text.ForceMeshUpdate();
             characterCount = text.textInfo.characterCount;
             button.text = "전체 표시";
+            if (characterCount == 0)
+                FinishTyping();
         }
 
         private void Update()
@@ -319,6 +330,12 @@ namespace MangGameQA.Platformer
                 storyFlash.color = WithAlpha(flashRemaining / PhotoFlashSeconds * CaptureFlashPreference.Strength);
                 storyFlash.enabled = flashRemaining > 0f;
             }
+            if (IsAdvanceHeld && Time.unscaledTimeAsDouble >= advanceAvailableAt)
+            {
+                advanceAvailableAt = 0d;
+                nextButton.interactable = true;
+                nextText.text = "다음";
+            }
             if (activeText == null || activeText.maxVisibleCharacters >= characterCount)
                 return;
 
@@ -327,7 +344,7 @@ namespace MangGameQA.Platformer
             if (visible != activeText.maxVisibleCharacters)
                 activeText.maxVisibleCharacters = visible;
             if (visible == characterCount)
-                activeButton.text = "다음";
+                FinishTyping();
         }
 
         internal bool CompleteTyping()
@@ -335,9 +352,22 @@ namespace MangGameQA.Platformer
             if (activeText == null || activeText.maxVisibleCharacters >= characterCount)
                 return false;
             activeText.maxVisibleCharacters = characterCount;
-            activeButton.text = "다음";
+            FinishTyping();
             CompleteLineEffects();
             return true;
+        }
+
+        private void FinishTyping()
+        {
+            if (advanceHoldSeconds <= 0f)
+            {
+                activeButton.text = "다음";
+                return;
+            }
+
+            advanceAvailableAt = Time.unscaledTimeAsDouble + advanceHoldSeconds;
+            nextButton.interactable = false;
+            activeButton.text = "잠시 대기";
         }
 
         private Image Portrait(Transform parent, string name, float x, float y, float size)
