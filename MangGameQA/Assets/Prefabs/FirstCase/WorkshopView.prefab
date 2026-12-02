@@ -122,6 +122,7 @@ MonoBehaviour:
   chief: {fileID: 2800000, guid: ac5076d215495744aad13bdb9a53c7f3, type: 3}
   inspector: {fileID: 2800000, guid: b79179f0a9d4308418c814e43fcd3f86, type: 3}
   developer: {fileID: 2800000, guid: 6a8bcc9a75c045f47a55fe9314d2bb06, type: 3}
+  developerBPortrait: {fileID: 2800000, guid: 57568a568c0a4878a848b1c510d80da8, type: 3}
   dialoguePaper: {fileID: 21300000, guid: f2e78350bbbed2549b1b252bbe3c36d2, type: 3}
   nameplate: {fileID: 21300000, guid: 533285d98cd258844a823577085a688f, type: 3}
   casePaper: {fileID: 21300000, guid: 308cfe77082b7ad4f9a8d7477c76b3d0, type: 3}

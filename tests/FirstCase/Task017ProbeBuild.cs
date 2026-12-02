@@ -30,6 +30,7 @@ internal static class Task017ProbeBuild
 
     public static void Build()
     {
+        FirstCaseBuild.VerifyScenes();
         string output = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Builds", "FirstCaseProbe", "MangGameQA.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         string company = PlayerSettings.companyName;

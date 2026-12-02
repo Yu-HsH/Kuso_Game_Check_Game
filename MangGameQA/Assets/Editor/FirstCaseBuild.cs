@@ -39,6 +39,12 @@ internal static class FirstCaseBuild
             throw new InvalidOperationException("Approved v2.4 script or workshop Canvas prefab is missing.");
         if (view.TitleArtwork == null || view.TitleButtonArtwork == null)
             throw new InvalidOperationException("The delivered title artwork or its button sprite is missing.");
+        var portraits = new SerializedObject(view);
+        var developerB = portraits.FindProperty("developerBPortrait").objectReferenceValue as Texture2D;
+        if (developerB == null || new[] { "chief", "inspector", "developer" }
+                .Any(field => portraits.FindProperty(field).objectReferenceValue == developerB))
+            throw new InvalidOperationException("Developer B needs a dedicated workshop portrait.");
+        Debug.Log($"[TASK-036] Developer B portrait: {AssetDatabase.GetAssetPath(developerB)} ({developerB.width}x{developerB.height}).");
 
         var story = JsonUtility.FromJson<FirstCaseStory>(script.text);
         VerifyDialogue(story.arrival, 7, 2);

@@ -52,8 +52,12 @@ public sealed partial class Task017WindowsProbe
         var vn = FindFirstObjectByType<VnController>();
         Require(vn != null && SceneManager.GetActiveScene().path == FirstCaseController.VnScenePath &&
             EventSystem.current?.name == "VN Input" && GameObject.Find("VN Title") != null &&
-            GameObject.Find("Dialogue Text") == null && FindObjectsByType<Camera>(FindObjectsSortMode.None).Length <= 1,
+            GameObject.Find("Dialogue Text") == null && GameObject.Find("Speaker Portrait") == null &&
+            FindObjectsByType<Camera>(FindObjectsSortMode.None).Length <= 1,
             "The company VN did not start alone on the original title.");
+        var titlePortrait = GameObject.Find("VN Title Portrait")?.GetComponent<Image>();
+        Require(titlePortrait?.sprite?.texture.name == "Oriyu_Normal_887x887",
+            "The VN title did not keep the existing Oriyu portrait.");
         var album = (EvidenceAlbum<VnController.CaptureMoment>)typeof(VnController).GetField("album", PrivateInstance)
             .GetValue(vn);
         Require(album.Photos.Count == 0, "The VN reused another assignment's album.");
