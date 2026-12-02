@@ -334,7 +334,6 @@ namespace MangGameQA.Platformer
             {
                 advanceAvailableAt = 0d;
                 nextButton.interactable = true;
-                nextText.text = "다음";
             }
             if (activeText == null || activeText.maxVisibleCharacters >= characterCount)
                 return;
@@ -359,15 +358,12 @@ namespace MangGameQA.Platformer
 
         private void FinishTyping()
         {
+            activeButton.text = "다음";
             if (advanceHoldSeconds <= 0f)
-            {
-                activeButton.text = "다음";
                 return;
-            }
 
             advanceAvailableAt = Time.unscaledTimeAsDouble + advanceHoldSeconds;
             nextButton.interactable = false;
-            activeButton.text = "잠시 대기";
         }
 
         private Image Portrait(Transform parent, string name, float x, float y, float size)

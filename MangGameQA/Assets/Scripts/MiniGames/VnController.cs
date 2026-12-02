@@ -9,6 +9,8 @@ namespace MangGameQA.Platformer
         private enum Choice { Accept, Decline }
 
         private const float SceneFadeHalfSeconds = 0.40f;
+        private const float OpeningFadeHalfSeconds = 0.50f;
+        private const float OpeningBlackHoldSeconds = 1f;
         private const float MemoryLineHoldSeconds = 6f;
 
         [Serializable]
@@ -80,7 +82,7 @@ namespace MangGameQA.Platformer
         private void StartNew()
         {
             if (stage == Stage.Title)
-                FadeTo(() =>
+                FadeThroughBlack(() =>
                 {
                     view.ShowCampus();
                     BeginDialogue(Stage.Prologue, script.prologue);
@@ -133,7 +135,7 @@ namespace MangGameQA.Platformer
             switch (stage)
             {
                 case Stage.Prologue:
-                    FadeTo(() => BeginDialogue(Stage.Intro, script.intro));
+                    FadeThroughBlack(() => BeginDialogue(Stage.Intro, script.intro));
                     break;
                 case Stage.Intro:
                     stage = Stage.Choice;
@@ -193,5 +195,8 @@ namespace MangGameQA.Platformer
         }
 
         private void FadeTo(Action change) => fade.Run(change, SceneFadeHalfSeconds);
+
+        private void FadeThroughBlack(Action change) =>
+            fade.Run(change, OpeningFadeHalfSeconds, OpeningBlackHoldSeconds);
     }
 }

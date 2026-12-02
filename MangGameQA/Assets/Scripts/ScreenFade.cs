@@ -39,7 +39,8 @@ namespace MangGameQA
             shade.gameObject.SetActive(false);
         }
 
-        public void Run(Action change, float halfSeconds = HalfSeconds) => Run(Apply(change), halfSeconds);
+        public void Run(Action change, float halfSeconds = HalfSeconds, float blackHoldSeconds = 0f)
+            => Run(Apply(change), halfSeconds, blackHoldSeconds);
 
         public void UseImmediateMode(bool active)
         {
@@ -59,18 +60,18 @@ namespace MangGameQA
             GUI.color = original;
         }
 
-        public void Run(IEnumerator change) => Run(change, HalfSeconds);
+        public void Run(IEnumerator change) => Run(change, HalfSeconds, 0f);
 
-        private void Run(IEnumerator change, float halfSeconds)
+        private void Run(IEnumerator change, float halfSeconds, float blackHoldSeconds)
         {
             if (Busy)
                 return;
 
             Busy = true;
-            StartCoroutine(Transition(change, halfSeconds));
+            StartCoroutine(Transition(change, halfSeconds, blackHoldSeconds));
         }
 
-        private IEnumerator Transition(IEnumerator change, float halfSeconds)
+        private IEnumerator Transition(IEnumerator change, float halfSeconds, float blackHoldSeconds)
         {
             SetOpacity(0f);
             shade.gameObject.SetActive(true);
@@ -79,6 +80,8 @@ namespace MangGameQA
                 yield return Ramp(0f, 1f, halfSeconds);
                 yield return null;
                 yield return change;
+                if (blackHoldSeconds > 0f)
+                    yield return new WaitForSecondsRealtime(blackHoldSeconds);
                 yield return Ramp(1f, 0f, halfSeconds);
             }
             finally

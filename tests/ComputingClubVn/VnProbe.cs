@@ -135,7 +135,7 @@ internal sealed class VnProbe : MonoBehaviour
     private IEnumerator Choose(string entry, string choice)
     {
         Click(entry);
-        yield return VerifySceneFade(entry, "VN Line");
+        yield return VerifySceneFade(entry, "VN Line", expectBlackHold: entry == "VN Start");
         if (entry == "VN Start")
         {
             yield return VerifyPrologue();
@@ -252,10 +252,13 @@ internal sealed class VnProbe : MonoBehaviour
                 yield return Screenshot($"parting-before-class-{Screen.height}.png");
             }
             index++;
-            yield return Advance("VN Next", "VN Line");
+            // Observe the reunion fade in the same frame as the click that starts it.
+            var reunionFade = index == lines.Length
+                ? VerifySceneFade(() => Label("VN Line")?.text == BeforeClass,
+                    () => Label("VN Line")?.text == AfterClass, "parting to reunion", expectBlackHold: true)
+                : null;
+            yield return Advance("VN Next", "VN Line", reunionFade);
         }
-        yield return VerifySceneFade(() => Label("VN Line")?.text == BeforeClass,
-            () => Label("VN Line")?.text == AfterClass, "parting to reunion");
         Debug.Log("[TASK-034] PASS 26 first-visit prologue lines and separate post-class narration after the fade");
     }
 
@@ -366,6 +369,7 @@ internal sealed class VnProbe : MonoBehaviour
     {
         var line = Label("VN Line");
         var next = GameObject.Find("VN Next").GetComponent<Button>();
+        var nextLabel = Label("VN Next Text");
         Require(next.IsInteractable() && line.maxVisibleCharacters < line.textInfo.characterCount,
             "The memory line was locked before the full text could be revealed.");
         if (revealManually)
@@ -374,33 +378,34 @@ internal sealed class VnProbe : MonoBehaviour
             yield return new WaitUntil(() => line.maxVisibleCharacters >= line.textInfo.characterCount);
 
         double revealedAt = Time.unscaledTimeAsDouble;
-        Require(!next.IsInteractable() && Label("VN Next Text").text == "잠시 대기",
-            "The memory hold did not begin at text completion.");
+        Require(!next.IsInteractable() && nextLabel.text == "다음",
+            "The memory hold did not disable the regular next button at text completion.");
         Click("VN Next", expectInteractable: false);
         if (proof != null && evidence != null)
             yield return Screenshot(proof + "-memory.png");
 
         while (Time.unscaledTimeAsDouble < revealedAt + 5.8d)
         {
-            Require(!next.IsInteractable() && line.text == firstLine && Neutral(Portrait().rectTransform),
-                "The held memory line or portrait changed early.");
+            Require(!next.IsInteractable() && nextLabel.text == "다음" && line.text == firstLine &&
+                Neutral(Portrait().rectTransform), "The held memory line, button, or portrait changed early.");
             yield return null;
         }
         Click("VN Next", expectInteractable: false);
         yield return new WaitUntil(next.IsInteractable);
         double elapsed = Time.unscaledTimeAsDouble - revealedAt;
-        Require(elapsed >= 5.95d && elapsed < 6.5d && Label("VN Next Text").text == "다음",
+        Require(elapsed >= 5.95d && elapsed < 6.5d && nextLabel.text == "다음",
             $"The memory advance returned at {elapsed:F3}s with the wrong timing or label.");
         yield return null;
         ExpectLine(firstLine);
         Debug.Log($"[VN Transition] PASS memory advance unlocked after {elapsed:F3}s ({(revealManually ? "reveal click" : "natural typing")}); no automatic advance");
     }
 
-    private static IEnumerator VerifySceneFade(string before, string after) =>
+    private static IEnumerator VerifySceneFade(string before, string after, bool expectBlackHold = false) =>
         VerifySceneFade(() => GameObject.Find(before) != null, () => GameObject.Find(after) != null,
-            before + " to " + after);
+            before + " to " + after, expectBlackHold);
 
-    private static IEnumerator VerifySceneFade(Func<bool> outgoing, Func<bool> incoming, string transition)
+    private static IEnumerator VerifySceneFade(Func<bool> outgoing, Func<bool> incoming, string transition,
+        bool expectBlackHold)
     {
         var fade = ScreenFade.GetOrCreate();
         var shade = GameObject.Find("Fade Shade")?.GetComponent<Image>();
@@ -408,10 +413,17 @@ internal sealed class VnProbe : MonoBehaviour
         bool dimmed = false;
         bool switched = false;
         bool brightened = false;
+        double startedAt = Time.unscaledTimeAsDouble;
+        double? blackAt = null;
+        double? fadeInAt = null;
         while (fade.Busy)
         {
             float alpha = shade.color.a;
             bool partial = alpha > 0.03f && alpha < 0.97f;
+            if (alpha >= 0.999f)
+                blackAt ??= Time.unscaledTimeAsDouble;
+            else if (blackAt.HasValue)
+                fadeInAt ??= Time.unscaledTimeAsDouble;
             Require(shade.color.maxColorComponent == 0f && Mathf.Approximately(alpha, fade.Opacity),
                 "The VN fade shade has the wrong color or opacity.");
             if (!incoming())
@@ -429,13 +441,26 @@ internal sealed class VnProbe : MonoBehaviour
             {
                 brightened |= partial;
             }
+            if (expectBlackHold && switched)
+                Require(Label("VN Line").maxVisibleCharacters == 0, "Typing began before the fade-in finished.");
             yield return null;
         }
         Require(dimmed && switched && brightened && !shade.gameObject.activeSelf,
             $"The fade for {transition} was incomplete.");
+        if (expectBlackHold)
+        {
+            Require(blackAt.HasValue && fadeInAt.HasValue, $"No full black interval for {transition}.");
+            double fadeOut = blackAt.Value - startedAt;
+            double blackHold = fadeInAt.Value - blackAt.Value;
+            double fadeIn = Time.unscaledTimeAsDouble - fadeInAt.Value;
+            Require(Math.Abs(fadeOut - 0.5d) < 0.15d && Math.Abs(blackHold - 1d) < 0.15d &&
+                Math.Abs(fadeIn - 0.5d) < 0.15d,
+                $"Wrong timing for {transition}: {fadeOut:F3}s / {blackHold:F3}s / {fadeIn:F3}s.");
+            Debug.Log($"[VN Transition] PASS {transition} fade out / black / fade in: {fadeOut:F3}s / {blackHold:F3}s / {fadeIn:F3}s");
+        }
     }
 
-    private static IEnumerator Advance(string button, string labelName)
+    private static IEnumerator Advance(string button, string labelName, IEnumerator afterClick = null)
     {
         var line = Label(labelName);
         line.ForceMeshUpdate();
@@ -449,7 +474,7 @@ internal sealed class VnProbe : MonoBehaviour
             yield return null;
         }
         Click(button);
-        yield return null;
+        yield return afterClick;
     }
 
     private static IEnumerator Resolution(int width, int height)
