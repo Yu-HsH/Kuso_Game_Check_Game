@@ -27,6 +27,7 @@ namespace MangGameQA.Story
         [SerializeField] private Texture2D chief;
         [SerializeField] private Texture2D inspector;
         [SerializeField] private Texture2D developer;
+        [SerializeField] private Texture2D developerBPortrait;
         [SerializeField] private Sprite dialoguePaper;
         [SerializeField] private Sprite nameplate;
         [SerializeField] private Sprite casePaper;
@@ -172,18 +173,18 @@ namespace MangGameQA.Story
             characterCount = lineText.textInfo.characterCount;
             actionText.text = characterCount > 0 ? "전체 표시" : action;
 
-            // B's approved speech can play before a final company portrait is available.
-            portraitCard.SetActive(speaker != "B");
-            if (speaker == "B")
-                return;
-
             var (image, crop) = speaker switch
             {
                 "대표" => (chief, new Rect(0.302f, 0.659f, 0.298f, 0.340f)),
                 "QA" => (inspector, new Rect(0.317f, 0.532f, 0.315f, 0.419f)),
+                "B" => (developerBPortrait, new Rect(0f, 0f, 1f, 1f)),
                 _ => (developer, new Rect(0.739f, 0.534f, 0.259f, 0.416f))
             };
             portrait.texture = image;
+            portraitCard.SetActive(image != null);
+            if (image == null)
+                return;
+
             portrait.uvRect = crop;
             float aspect = crop.width * image.width / (crop.height * image.height);
             float height = Mathf.Min(407, 370 / aspect);

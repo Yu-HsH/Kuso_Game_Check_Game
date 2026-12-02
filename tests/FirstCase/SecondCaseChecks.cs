@@ -26,14 +26,20 @@ public sealed partial class Task017WindowsProbe
 
         if (secondResult == FirstCaseOutcome.Wrong)
         {
+            int width = Screen.width;
+            int height = Screen.height;
             yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
             yield return new WaitUntil(() => ContinueIsAvailable());
             Click("Title Continue");
             yield return FadeComplete();
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            yield return new WaitUntil(() => Screen.width == width && Screen.height == height);
             ExpectDialogue(SecondBriefing);
             Debug.Log("[TASK-028] PASS second briefing resume keeps the first assignment result");
         }
 
+        string portraitSource = PrepareDeveloperBPortrait();
+        CheckCompanyPortrait("QA");
         yield return CompleteTyping(GameObject.Find("Dialogue Text").GetComponent<TMP_Text>());
         Click("Continue Dialogue");
         yield return null;
@@ -148,6 +154,7 @@ public sealed partial class Task017WindowsProbe
             "The two outcomes were not independently retained in JSON.");
         if (!editorProbe)
             yield return Screenshot($"09-workshop-b-{secondResult.ToString().ToLowerInvariant()}-{Screen.height}.png");
+        Debug.Log($"[TASK-036] PASS B briefing and {secondResult} portrait routing ({portraitSource}, {Screen.width}x{Screen.height}, DPI {Screen.dpi:0})");
         Debug.Log($"[TASK-028] PASS B {secondResult} with A {firstResult} ({Screen.width}x{Screen.height})");
     }
 

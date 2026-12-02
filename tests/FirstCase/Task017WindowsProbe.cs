@@ -58,12 +58,15 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             yield break;
         }
 
+        bool swapResolutions = Array.IndexOf(Environment.GetCommandLineArgs(), "-task036-swap-resolutions") >= 0;
+        var firstSize = swapResolutions ? new Vector2Int(1920, 1080) : new Vector2Int(1280, 720);
+        var secondSize = swapResolutions ? new Vector2Int(1280, 720) : new Vector2Int(1920, 1080);
         yield return CheckTitleAndSave();
-        yield return CheckCase("NONE", 1280, 720, "음… 이번엔 찍어둔 게 없네요.", 4,
+        yield return CheckCase("NONE", firstSize.x, firstSize.y, "음… 이번엔 찍어둔 게 없네요.", 4,
             "(뭔가 좀 걸리긴 하는데… 찍어둔 것도 없으니.)");
-        yield return CheckCase("WRONG", 1920, 1080, "어? 이거 이상한 것 같아서 찍었는데요…", 4,
+        yield return CheckCase("WRONG", secondSize.x, secondSize.y, "어? 이거 이상한 것 같아서 찍었는데요…", 4,
             "(사진만 보면 진짜 이상해 보였는데…)");
-        yield return CheckCase("SUCCESS", 1280, 720, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
+        yield return CheckCase("SUCCESS", firstSize.x, firstSize.y, "잠깐, 이거 좀 봐주세요! 다시 해봤더니 갑자기 엄청 빨라져요.", 6,
             "(이분은 직접 해보셔야 믿겠는데…)");
         Debug.Log("[TASK-026] PASS all v2.4 branches, separate typewritten thoughts and spoiler-free briefing");
         Debug.Log("[TASK-028] PASS both assignments and all three results at 720p and 1080p");
@@ -95,10 +98,10 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             yield return new WaitUntil(() => typing.maxVisibleCharacters > 0);
             Require(typing.maxVisibleCharacters < typing.textInfo.characterCount,
                 "Dialogue appeared in full instead of typing over multiple frames.");
-            yield return Screenshot("01-typewriter-720.png");
+            yield return Screenshot($"01-typewriter-{height}.png");
             Debug.Log("[TASK-026] PASS natural typing, skip and same-frame duplicate protection");
         }
-        yield return AdvanceDialogue(7, outcome == "NONE" ? "01-arrival-thought-720.png" : null,
+        yield return AdvanceDialogue(7, outcome == "NONE" ? $"01-arrival-thought-{height}.png" : null,
             (1, "(그렇게 급한 회사였어?)"), (5, "(신입 교육 같은 건 없는 건가?)"));
 
         Require(GameObject.Find("Second Assignment") != null, "The second assignment is absent.");
@@ -112,7 +115,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             memo.text == "게임을 플레이하며 이상한 부분이 있는지 살펴보세요. 수상한 장면은 C 키로 찍어두세요.",
             "The old checklist or a different briefing note is visible.");
         CheckTextLayout(memo);
-        yield return AdvanceDialogue(7, outcome == "WRONG" ? "02-briefing-thought-1080.png" : null,
+        yield return AdvanceDialogue(7, outcome == "WRONG" ? $"02-briefing-thought-{height}.png" : null,
             (1, "(와, 첫날부터 혼나네.)"), (6, "(그럼 저는 사진 찍는 쪽으로 할게요…)"));
 
         yield return new WaitUntil(() => SceneManager.GetActiveScene().path == M1Path);
@@ -216,7 +219,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             progress.checkpoint == WorkshopCheckpoint.Finished && progress.outcome.ToUpperInvariant() == outcome,
             "The completed checkpoint did not record the result.");
         if (outcome == "SUCCESS")
-            yield return Screenshot("04-return-720.png");
+            yield return Screenshot($"04-return-{height}.png");
         Debug.Log($"[TASK-026] PASS {outcome} {Screen.width}x{Screen.height}");
         var second = outcome switch
         {
@@ -245,6 +248,7 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
     private IEnumerator AdvanceDialogue(int count, string screenshot,
         params (int index, string text)[] thoughts)
     {
+        bool savedBPortrait = false;
         for (int i = 0; i < count; i++)
         {
             var text = GameObject.Find("Dialogue Text")?.GetComponent<TMP_Text>();
@@ -255,23 +259,27 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
             string expected = thoughts.SingleOrDefault(line => line.index == i).text;
             Require(speaker != null && speaker.text != "QA 속마음" &&
                 GameObject.Find("QA Thought") == null && text.text != expected, "Thought overlaps a spoken line.");
+            var portraitTexture = CheckCompanyPortrait(speaker.text);
+            yield return CompleteTyping(text);
+            if (!savedBPortrait && screenshot != null && speaker.text == "개발자 B" &&
+                portraitTexture != null && portraitTexture != portraitFixture)
+            {
+                yield return Screenshot(screenshot.Replace("-thought-", "-b-portrait-"));
+                savedBPortrait = true;
+            }
             if (expected != null)
             {
-                yield return CompleteTyping(text);
                 if (screenshot != null && i == thoughts[^1].index)
                     yield return Screenshot(screenshot.Replace("-thought-", "-spoken-"));
                 Click("Continue Dialogue");
                 yield return null;
                 Require(speaker.text == "QA 속마음" && text.text == expected && text.text != spoken &&
                     GameObject.Find("QA Thought") == null, "The separate thought has the wrong text or speaker.");
+                CheckCompanyPortrait(speaker.text);
                 CheckTextLayout(text);
                 yield return CompleteTyping(text);
                 if (screenshot != null && i == thoughts[^1].index)
                     yield return Screenshot(screenshot);
-            }
-            else
-            {
-                yield return CompleteTyping(text);
             }
             Click("Continue Dialogue");
             yield return null;
