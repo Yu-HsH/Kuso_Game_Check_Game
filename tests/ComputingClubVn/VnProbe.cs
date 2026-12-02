@@ -13,7 +13,7 @@ internal sealed class VnProbe : MonoBehaviour
 {
     private const string Accept = "VN Accept";
     private const string Decline = "VN Decline";
-    private const string AcceptNormal = "정말? 잘됐다! 그럼 조별과제 발표도 같이하자. 발표는 네가 맡아줘! 약속이야!";
+    private const string AcceptNormal = "정말? 잘됐다. 돌아가는 길에 아까 사진도 보여줄게.";
     private const string DeclineNormal = "아쉽다. 알겠어. 그럼 난 먼저 과제하러 갈게. 마감이 내일이거든.";
     private const string AcceptMemory = "……아까는 싫다고 했잖아.";
     private const string DeclineMemory = "……아까는 같이 간다고 했잖아.";
@@ -23,33 +23,56 @@ internal sealed class VnProbe : MonoBehaviour
     private bool relaunch;
     private float deadline;
 
+    [Serializable]
+    private sealed class Prologue
+    {
+        public Line[] prologue;
+    }
+
+    [Serializable]
+    private sealed class Line
+    {
+        public string id;
+        public string speaker;
+        public string text;
+        public string visual;
+        public bool flash;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
     {
         string[] args = Environment.GetCommandLineArgs();
-        int index = Array.IndexOf(args, "-task027-proof");
-        if (index < 0 && Array.IndexOf(args, "-task027-editor-probe") < 0)
+        int index = Array.IndexOf(args, "-task034-proof");
+        if (index < 0 && Array.IndexOf(args, "-task034-editor-probe") < 0)
             return;
-        var probe = new GameObject("TASK-027 Probe").AddComponent<VnProbe>();
+        var probe = new GameObject("TASK-034 Probe").AddComponent<VnProbe>();
         probe.evidence = index < 0 ? null : args[index + 1];
-        probe.relaunch = Array.IndexOf(args, "-task027-relaunch") >= 0;
+        probe.relaunch = Array.IndexOf(args, "-task034-relaunch") >= 0;
     }
 
     private IEnumerator Start()
     {
         Application.runInBackground = true;
-        deadline = Time.realtimeSinceStartup + 90f;
+        deadline = Time.realtimeSinceStartup + 120f;
         yield return new WaitUntil(() => GameObject.Find("VN Start") != null);
         if (evidence != null)
         {
             Directory.CreateDirectory(evidence);
             yield return Resolution(1280, 720);
         }
+        var titleLogo = GameObject.Find("VN Title Logo").GetComponent<RawImage>();
+        var titlePortrait = GameObject.Find("VN Title Portrait").GetComponent<RawImage>();
+        Require(titleLogo.texture.name == "VN_Logo_FirstLove_v16_1000x390" &&
+            titlePortrait.texture.name == "Oriyu_Normal_SamePose_887x887" &&
+            titlePortrait.rectTransform.rect.width <= 683f, "The delivered title and portrait are not connected.");
+        if (evidence != null)
+            yield return Screenshot("title-720.png");
         yield return Choose("VN Start", Accept);
         if (relaunch)
         {
             ExpectLine(AcceptNormal);
-            Debug.Log("[TASK-027] PASS fresh Windows process does not remember the preceding run");
+            Debug.Log("[TASK-034] PASS fresh Windows process shows the prologue and forgets the preceding run");
             Application.Quit(0);
             yield break;
         }
@@ -61,17 +84,20 @@ internal sealed class VnProbe : MonoBehaviour
         }
         yield return Ending(AcceptNormal, true, null);
         yield return Finish();
+        if (evidence != null)
+        {
+            yield return Resolution(1920, 1080);
+            yield return Screenshot("title-1080.png");
+        }
         yield return Choose("VN Start", Decline);
         yield return Ending(DeclineNormal, false, null);
-        Debug.Log("[TASK-027] PASS first accept and decline, finish without replay, new session reset");
+        Debug.Log("[TASK-034] PASS first accept and decline, finish without replay, new session reset");
 
-        if (evidence != null)
-            yield return Resolution(1920, 1080);
         yield return Choose("VN Replay", Accept);
         yield return Ending(AcceptMemory, true, "decline-to-accept");
         yield return Choose("VN Replay", Decline);
         yield return Ending(DeclineMemory, false, "accept-to-decline");
-        Debug.Log("[TASK-027] PASS both opposite-choice memory lines and current-choice CG/recap");
+        Debug.Log("[TASK-034] PASS both opposite-choice memory lines, replay skip and current-choice CG/recap");
 
         yield return Choose("VN Replay", Decline);
         yield return Ending(DeclineNormal, false, null);
@@ -79,20 +105,21 @@ internal sealed class VnProbe : MonoBehaviour
         yield return Ending(AcceptMemory, true, null);
         yield return Choose("VN Replay", Accept);
         yield return Ending(AcceptNormal, true, null);
-        Debug.Log("[TASK-027] PASS repeated decline and accept both normal");
+        Debug.Log("[TASK-034] PASS repeated decline and accept both normal");
 
         var controller = FindFirstObjectByType<VnController>();
         typeof(VnController).GetField("memoryBugEnabled", BindingFlags.Instance | BindingFlags.NonPublic)
             .SetValue(controller, false);
         yield return Choose("VN Replay", Decline);
         yield return Ending(DeclineNormal, false, null);
-        Debug.Log("[TASK-027] PASS bug OFF opposite-choice replay is normal");
+        Debug.Log("[TASK-034] PASS bug OFF opposite-choice replay is normal");
+        Debug.Log("[TASK-034] PASS delivery logo, aligned portrait pair, camera, photo flash and two cut-ins");
 
         if (evidence == null)
-            Debug.Log("[TASK-027] PASS Unity Editor Play full standalone VN matrix");
+            Debug.Log("[TASK-034] PASS Unity Editor Play standalone VN flow");
         else
         {
-            Debug.Log("[TASK-027] PASS Windows standalone VN matrix at 720p and 1080p");
+            Debug.Log("[TASK-034] PASS Windows standalone VN flow at 720p and 1080p");
             Application.Quit(0);
         }
     }
@@ -102,12 +129,28 @@ internal sealed class VnProbe : MonoBehaviour
         Require(deadline == 0f || Time.realtimeSinceStartup < deadline, "VN integration took too long.");
     }
 
-    private static IEnumerator Choose(string entry, string choice)
+    private IEnumerator Choose(string entry, string choice)
     {
         Click(entry);
         yield return Fade();
+        if (entry == "VN Start")
+            yield return VerifyPrologue();
         ExpectLine("안녕! 오늘 수업 끝나고 시간 있어?");
+        Require(Label("VN Speaker").text == "오리유", "The heroine nameplate is wrong.");
         yield return Advance("VN Next", "VN Line");
+        if (entry == "VN Start")
+        {
+            foreach (var line in new[]
+            {
+                "응, 방금 끝났어. 무슨 일인데?",
+                "아까 찍은 사진을 골랐는데, 네가 같이 있던 날이니까 네 의견도 듣고 싶어서.",
+                "쓰레기통 사진은 후보에서 빼줘.", "그건 두고 보자. 오늘 사진 같이 좀 봐줄래?"
+            })
+            {
+                ExpectLine(line);
+                yield return Advance("VN Next", "VN Line");
+            }
+        }
         ExpectLine("괜찮으면 나랑 같이 갈래?");
         yield return Advance("VN Next", "VN Line");
         Require(GameObject.Find("VN Accept") != null && GameObject.Find("VN Decline") != null,
@@ -118,11 +161,58 @@ internal sealed class VnProbe : MonoBehaviour
             "The result still allows an additional choice.");
     }
 
+    private IEnumerator VerifyPrologue()
+    {
+        var controller = FindFirstObjectByType<VnController>();
+        var source = (TextAsset)typeof(VnController).GetField("dialogue", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(controller);
+        var lines = JsonUtility.FromJson<Prologue>(source.text).prologue;
+        Require(lines.Length == 26 && lines[0].id == "VN-P00-01" && lines[25].id == "VN-P04-06",
+            "The approved first-visit prologue is incomplete.");
+        Require(lines[8].text == "매일 한 장씩? 그렇게 찍을 게 많아?" &&
+            lines[11].text == "응! 저 벤치 뒤로 벚꽃이 딱 보이잖아. 이번엔 꽤 괜찮은 사진이 나올 것 같아!",
+            "VN-P02 is not the approved v1.6 revision.");
+        int index = 0;
+        foreach (var line in lines)
+        {
+            ExpectLine(line.text);
+            Require(Label("VN Speaker").text == line.speaker && !line.speaker.Contains("QA"),
+                "Wrong prologue speaker at " + line.id);
+            var camera = GameObject.Find("VN Story Camera").GetComponent<RawImage>();
+            var photo = GameObject.Find("VN Story Photo").GetComponent<RawImage>();
+            var flash = GameObject.Find("VN Story Flash").GetComponent<RawImage>();
+            Require(camera.enabled == (line.visual == "camera") && camera.texture.name == "Oriyu_PocketCamera_620x570",
+                "Wrong camera cue at " + line.id);
+            Require(photo.enabled == (line.visual == "trash" || line.visual == "blossom"),
+                "Wrong photo cut-in cue at " + line.id);
+            Require(flash.enabled == line.flash && !flash.raycastTarget, "Wrong story photo flash at " + line.id);
+            if (photo.enabled)
+            {
+                Require(photo.texture.name.Contains(line.visual == "trash" ? "_Trash_" : "_Blossom_"),
+                    "Wrong photo texture at " + line.id);
+                Require(Label("VN Story Photo Label")?.text == "오리유의 사진",
+                    "The prop photo is missing its in-game label.");
+            }
+            if (evidence != null && (index == 2 || index == 16 || index == 19))
+            {
+                RevealForProof();
+                if (line.flash)
+                    yield return new WaitUntil(() => !flash.enabled);
+                yield return Screenshot("prologue-" + line.id + "-" + Screen.height + ".png");
+            }
+            index++;
+            yield return Advance("VN Next", "VN Line");
+        }
+        yield return Fade();
+        Debug.Log("[TASK-034] PASS 26 first-visit prologue lines with v1.6 P02 and correct speakers");
+    }
+
     private IEnumerator Ending(string firstLine, bool accepted, string proof)
     {
         ExpectLine(firstLine);
         bool memory = firstLine == AcceptMemory || firstLine == DeclineMemory;
-        Require(TextureName("VN Portrait").StartsWith(memory ? "NPC_05" : "NPC_01", StringComparison.Ordinal),
+        Require(TextureName("VN Portrait").StartsWith(memory ? "Oriyu_MemoryBlank" : "Oriyu_Normal",
+                StringComparison.Ordinal),
             "The reaction portrait does not match the memory event.");
         if (memory)
         {
@@ -134,10 +224,21 @@ internal sealed class VnProbe : MonoBehaviour
             ExpectLine(firstLine);
             if (proof != null && evidence != null)
                 yield return Screenshot(proof + "-memory.png");
+            var portrait = GameObject.Find("VN Portrait").GetComponent<RawImage>();
+            Vector2 position = portrait.rectTransform.anchoredPosition;
+            Vector2 size = portrait.rectTransform.sizeDelta;
             yield return Advance("VN Next", "VN Line");
             ExpectLine(accepted ? "그래도 좋아. 이번엔 같이 가자." : "아, 아무것도 아니야. 다음에 보자.");
-            Require(TextureName("VN Portrait").StartsWith("NPC_01", StringComparison.Ordinal),
+            Require(TextureName("VN Portrait").StartsWith("Oriyu_Normal", StringComparison.Ordinal) &&
+                portrait.rectTransform.anchoredPosition == position && portrait.rectTransform.sizeDelta == size,
                 "The reaction did not return to the normal portrait.");
+        }
+        else if (accepted)
+        {
+            yield return Advance("VN Next", "VN Line");
+            ExpectLine("우리 그냥 정문으로 가는 거지?");
+            yield return Advance("VN Next", "VN Line");
+            ExpectLine("응. 근데 벚꽃길로 조금 돌아가도 돼? …사진은 핑계고, 더 얘기하고 싶어서.");
         }
 
         yield return Advance("VN Next", "VN Line");
@@ -145,7 +246,7 @@ internal sealed class VnProbe : MonoBehaviour
         Require(TextureName("VN Background") == (accepted ? "CG_ACCEPT_1920x1080" : "CG_DECLINE_1920x1080"),
             "Ending CG is based on the previous choice.");
         Require(!GameObject.Find("VN Portrait").GetComponent<RawImage>().enabled, "Portrait covers the ending CG.");
-        ExpectLine(accepted ? "발표는 네가 맡았으니까, 자료 준비는 내가 할게. 그 정도면 꽤 괜찮은 팀이지?" :
+        ExpectLine(accepted ? "오늘 찍은 사진 보내줄게. 쓰레기통 사진도." :
             "그럼 내일 보자! 과제는… 우리 둘 다 무사히 끝내자.");
         if (proof != null && evidence != null)
         {
@@ -153,12 +254,12 @@ internal sealed class VnProbe : MonoBehaviour
             yield return Screenshot(proof + "-cg.png");
         }
         yield return Advance("VN Next", "VN Line");
-        ExpectLine(accepted ? "아까는 전부 나한테 맡기는 줄 알았는데?" : "그러게. 내일 보자.");
+        ExpectLine(accepted ? "그건 왜 보내는 건데?" : "그러게. 내일 보자.");
         Require(Label("VN Speaker").text == "미연시 주인공", "The VN protagonist is attributed to the QA.");
         if (accepted)
         {
             yield return Advance("VN Next", "VN Line");
-            ExpectLine("에이, 설마! 그보다 지금은 과제 얘기 그만하고 같이 걷자.");
+            ExpectLine("오늘 제일 많이 웃은 사진이잖아. 그런 건 남겨둬야지.");
         }
         yield return Advance("VN Next", "VN Line");
         Require(ScreenFade.GetOrCreate().Busy, "Ending did not go through a fade.");
@@ -202,15 +303,16 @@ internal sealed class VnProbe : MonoBehaviour
     {
         Screen.SetResolution(width, height, FullScreenMode.Windowed);
         yield return new WaitUntil(() => Screen.width == width && Screen.height == height);
-        yield return null;
+        yield return new WaitForSecondsRealtime(0.25f);
     }
 
     private IEnumerator Screenshot(string name)
     {
         yield return new WaitForEndOfFrame();
         var frame = ScreenCapture.CaptureScreenshotAsTexture();
-        Require(frame != null && frame.GetPixel(frame.width / 2, frame.height / 2).maxColorComponent > 0.05f,
-            "The evidence frame is blank.");
+        Require(frame != null && (frame.GetPixel(frame.width / 2, frame.height / 2).maxColorComponent > 0.05f ||
+            frame.GetPixel(frame.width / 4, frame.height / 2).maxColorComponent > 0.05f),
+            "The evidence frame is blank: " + name);
         File.WriteAllBytes(Path.Combine(evidence, name), frame.EncodeToPNG());
         Destroy(frame);
         yield return null;
@@ -249,7 +351,7 @@ internal sealed class VnProbe : MonoBehaviour
     {
         if (condition)
             return;
-        Debug.LogError("[TASK-027] FAIL " + message);
+        Debug.LogError("[TASK-034] FAIL " + message);
         Application.Quit(1);
         throw new InvalidOperationException(message);
     }

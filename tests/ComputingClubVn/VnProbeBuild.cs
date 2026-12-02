@@ -21,13 +21,13 @@ internal static class VnProbeBuild
     [InitializeOnLoadMethod]
     private static void WatchEditor()
     {
-        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-task027-editor-probe") < 0)
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-task034-editor-probe") < 0)
             return;
         Application.logMessageReceived += (message, _, _) =>
         {
-            if (message == "[TASK-027] PASS Unity Editor Play full standalone VN matrix")
+            if (message == "[TASK-034] PASS Unity Editor Play standalone VN flow")
                 EditorApplication.delayCall += () => EditorApplication.Exit(0);
-            else if (message.StartsWith("[TASK-027] FAIL", StringComparison.Ordinal))
+            else if (message.StartsWith("[TASK-034] FAIL", StringComparison.Ordinal))
                 EditorApplication.delayCall += () => EditorApplication.Exit(1);
         };
     }

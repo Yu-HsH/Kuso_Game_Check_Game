@@ -5,7 +5,7 @@ namespace MangGameQA.Platformer
 {
     public sealed class VnController : MonoBehaviour
     {
-        private enum Stage { Title, Intro, Choice, Reaction, Ending, Recap, Complete }
+        private enum Stage { Title, Prologue, Intro, Choice, Reaction, Ending, Recap, Complete }
         private enum Choice { Accept, Decline }
 
         [Serializable]
@@ -13,6 +13,8 @@ namespace MangGameQA.Platformer
         {
             public string speaker;
             public string text;
+            public string visual;
+            public bool flash;
         }
 
         [Serializable]
@@ -27,6 +29,7 @@ namespace MangGameQA.Platformer
         [Serializable]
         private sealed class Script
         {
+            public Dialogue[] prologue;
             public Dialogue[] intro;
             public Ending accept;
             public Ending decline;
@@ -42,6 +45,7 @@ namespace MangGameQA.Platformer
         private Choice? previousChoice;
         private Choice currentChoice;
         private Dialogue[] sequence;
+        private Dialogue[] replayIntro;
         private int lineIndex;
         private bool memoryEvent;
         private int lastAdvanceFrame = -1;
@@ -51,6 +55,8 @@ namespace MangGameQA.Platformer
         private void Start()
         {
             script = JsonUtility.FromJson<Script>(dialogue.text);
+            // Reuse the two approved questions and skip their first-visit conversation on replay.
+            replayIntro = new[] { script.intro[0], script.intro[script.intro.Length - 1] };
             fade = ScreenFade.GetOrCreate();
             view = GetComponent<VnView>();
             view.Initialize(fade, StartNew, Advance, () => Select(Choice.Accept), () => Select(Choice.Decline),
@@ -69,14 +75,18 @@ namespace MangGameQA.Platformer
         private void StartNew()
         {
             if (stage == Stage.Title)
-                fade.Run(ShowIntro);
+                fade.Run(() =>
+                {
+                    view.ShowCampus();
+                    BeginDialogue(Stage.Prologue, script.prologue);
+                });
         }
 
-        private void ShowIntro()
+        private void ShowReplayIntro()
         {
             memoryEvent = false;
             view.ShowCampus();
-            BeginDialogue(Stage.Intro, script.intro);
+            BeginDialogue(Stage.Intro, replayIntro);
         }
 
         private void Select(Choice choice)
@@ -103,7 +113,7 @@ namespace MangGameQA.Platformer
                 view.ShowComplete();
                 return;
             }
-            if (stage != Stage.Intro && stage != Stage.Reaction && stage != Stage.Ending)
+            if (stage != Stage.Prologue && stage != Stage.Intro && stage != Stage.Reaction && stage != Stage.Ending)
                 return;
 
             if (++lineIndex < sequence.Length)
@@ -114,6 +124,9 @@ namespace MangGameQA.Platformer
 
             switch (stage)
             {
+                case Stage.Prologue:
+                    fade.Run(() => BeginDialogue(Stage.Intro, script.intro));
+                    break;
                 case Stage.Intro:
                     stage = Stage.Choice;
                     view.ShowChoices();
@@ -146,7 +159,9 @@ namespace MangGameQA.Platformer
         private void ShowLine()
         {
             bool frozen = stage == Stage.Reaction && memoryEvent && lineIndex == 0;
-            view.ShowLine(sequence[lineIndex].speaker, sequence[lineIndex].text, frozen);
+            var line = sequence[lineIndex];
+            bool heroinePresent = stage != Stage.Ending && (stage != Stage.Prologue || lineIndex >= 2);
+            view.ShowLine(line.speaker, line.text, heroinePresent, frozen, line.visual, line.flash);
         }
 
         private void Replay()
@@ -155,7 +170,7 @@ namespace MangGameQA.Platformer
                 return;
             // Only replay inside the VN retains the immediately preceding completed choice.
             previousChoice = memoryBugEnabled ? currentChoice : null;
-            fade.Run(ShowIntro);
+            fade.Run(ShowReplayIntro);
         }
 
         private void Finish()

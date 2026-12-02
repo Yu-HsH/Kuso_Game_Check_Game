@@ -12,14 +12,22 @@ namespace MangGameQA.Platformer
         private static readonly Color Ink = new Color32(58, 34, 52, 255);
         private static readonly Color Cream = new Color32(255, 247, 244, 255);
         private const float SecondsPerCharacter = 0.032f;
+        private const float PhotoFlashSeconds = 0.18f;
 
         [SerializeField] private Texture2D campus;
+        [SerializeField] private Texture2D titleLogo;
         [SerializeField] private Texture2D normalPortrait;
         [SerializeField] private Texture2D rememberedPortrait;
+        [SerializeField] private Texture2D pocketCamera;
+        [SerializeField] private Texture2D trashPhoto;
+        [SerializeField] private Texture2D blossomPhoto;
+        [SerializeField] private Texture2D photoTag;
+        [SerializeField] private Texture2D photoFlash;
         [SerializeField] private Texture2D acceptCg;
         [SerializeField] private Texture2D declineCg;
         [SerializeField] private Texture2D dialoguePaper;
         [SerializeField] private Texture2D chapterCard;
+        [SerializeField] private Sprite nameplate;
         [SerializeField] private Sprite primaryButton;
         [SerializeField] private Sprite secondaryButton;
         [SerializeField] private TMP_FontAsset font;
@@ -27,6 +35,10 @@ namespace MangGameQA.Platformer
         private ScreenFade fade;
         private RawImage background;
         private RawImage portrait;
+        private RawImage cameraProp;
+        private RawImage photoCutin;
+        private RectTransform photoCaption;
+        private RawImage storyFlash;
         private RectTransform title;
         private RectTransform dialogue;
         private RectTransform choices;
@@ -41,6 +53,7 @@ namespace MangGameQA.Platformer
         private TMP_Text recapNextText;
         private int characterCount;
         private float typingTime;
+        private float flashRemaining;
 
         internal void Initialize(ScreenFade transition, Action start, Action next, Action accept, Action decline,
             Action replay, Action finish)
@@ -76,17 +89,28 @@ namespace MangGameQA.Platformer
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
             stage.anchoredPosition = Vector2.zero;
             background = Picture(stage, "VN Background", campus, 0, 0, 1600, 900);
-            portrait = Picture(stage, "VN Portrait", normalPortrait, 330, 0, 940, 705);
+            portrait = Picture(stage, "VN Portrait", normalPortrait, 746, 75, 767, 767);
+            cameraProp = Picture(stage, "VN Story Camera", pocketCamera, 1292, 468, 171, 157);
+            photoCutin = Picture(stage, "VN Story Photo", null, 154, 163, 517, 370);
+            photoCaption = FirstCaseView.Layer(stage, "VN Story Photo Caption", 280, 542, 265, 45);
+            Picture(photoCaption, "VN Story Photo Tag", photoTag, 0, 0, 265, 45);
+            Label(photoCaption, "VN Story Photo Label", "오리유의 사진", 8, 0, 249, 45, 24, Ink,
+                TextAlignmentOptions.Center);
 
-            title = FirstCaseView.Layer(stage, "VN Title", 270, 350, 1060, 300);
-            Picture(title, "Title Card", chapterCard, 0, 0, 1060, 300);
-            Label(title, "VN Title Text", "두근두근 컴공부", 50, 40, 960, 108, 61, Ink, TextAlignmentOptions.Center);
-            Button(title, "VN Start", "게임 시작", 347, 173, 366, 82, primaryButton, start);
+            title = FirstCaseView.Layer(stage, "VN Title", 0, 0, 1600, 900);
+            Picture(title, "VN Title Portrait", normalPortrait, 871, 171, 683, 683);
+            Picture(title, "VN Title Logo", titleLogo, 122, 100, 608, 237);
+            Button(title, "VN Start", "게임 시작", 251, 405, 350, 82, primaryButton, start);
 
             dialogue = FirstCaseView.Layer(stage, "VN Dialogue", 87, 657, 1426, 213);
             Picture(dialogue, "Dialogue Paper", dialoguePaper, 0, 0, 1426, 213);
-            speakerText = Label(dialogue, "VN Speaker", "", 68, 11, 620, 40, 24, Ink);
-            lineText = Label(dialogue, "VN Line", "", 68, 62, 1270, 75, 34, Ink, TextAlignmentOptions.TopLeft);
+            var speakerPlate = FirstCaseView.Layer(dialogue, "VN Nameplate", 60, 7, 254, 49);
+            var plateImage = speakerPlate.gameObject.AddComponent<Image>();
+            plateImage.sprite = nameplate;
+            plateImage.raycastTarget = false;
+            speakerText = Label(speakerPlate, "VN Speaker", "", 10, 0, 234, 49, 25, Ink,
+                TextAlignmentOptions.Center);
+            lineText = Label(dialogue, "VN Line", "", 68, 63, 1270, 82, 33, Ink, TextAlignmentOptions.TopLeft);
             nextText = Button(dialogue, "VN Next", "다음", 1120, 139, 241, 59, primaryButton, next);
 
             choices = FirstCaseView.Layer(stage, "VN Choices", 505, 427, 590, 184);
@@ -102,11 +126,15 @@ namespace MangGameQA.Platformer
             Label(complete, "VN Chapter Title", "챕터 1 클리어", 50, 33, 1020, 105, 58, Ink, TextAlignmentOptions.Center);
             Button(complete, "VN Replay", "처음부터 다시", 203, 179, 332, 78, secondaryButton, replay);
             Button(complete, "VN Finish", "검수 마치기", 585, 179, 332, 78, primaryButton, finish);
+            storyFlash = Picture(stage, "VN Story Flash", photoFlash, 0, 0, 1600, 900);
         }
 
         internal void ShowTitle()
         {
-            ShowCampus();
+            background.texture = campus;
+            background.enabled = true;
+            portrait.enabled = false;
+            SetStoryVisual(null);
             Activate(title);
         }
 
@@ -114,8 +142,6 @@ namespace MangGameQA.Platformer
         {
             background.texture = campus;
             background.enabled = true;
-            portrait.texture = normalPortrait;
-            portrait.enabled = true;
         }
 
         internal void ShowChoices()
@@ -124,13 +150,21 @@ namespace MangGameQA.Platformer
             choices.gameObject.SetActive(true);
         }
 
-        internal void ShowLine(string speaker, string text, bool showMemoryPortrait)
+        internal void ShowLine(string speaker, string text, bool heroinePresent, bool showMemoryPortrait,
+            string visual, bool flash)
         {
             Activate(dialogue);
             nextText.transform.parent.gameObject.SetActive(true);
             speakerText.text = speaker;
-            if (portrait.enabled)
-                portrait.texture = showMemoryPortrait ? rememberedPortrait : normalPortrait;
+            portrait.enabled = heroinePresent;
+            portrait.texture = showMemoryPortrait ? rememberedPortrait : normalPortrait;
+            SetStoryVisual(visual);
+            if (flash)
+            {
+                flashRemaining = PhotoFlashSeconds;
+                storyFlash.color = Color.white;
+                storyFlash.enabled = true;
+            }
             BeginTyping(lineText, nextText, text);
         }
 
@@ -138,6 +172,7 @@ namespace MangGameQA.Platformer
         {
             background.texture = accepted ? acceptCg : declineCg;
             portrait.enabled = false;
+            SetStoryVisual(null);
         }
 
         internal void ShowRecap(string text)
@@ -149,6 +184,21 @@ namespace MangGameQA.Platformer
         }
 
         internal void ShowComplete() => Activate(complete);
+
+        private void SetStoryVisual(string visual)
+        {
+            cameraProp.enabled = visual == "camera";
+            photoCutin.texture = visual switch
+            {
+                "trash" => trashPhoto,
+                "blossom" => blossomPhoto,
+                _ => null
+            };
+            photoCutin.enabled = photoCutin.texture != null;
+            photoCaption.gameObject.SetActive(photoCutin.enabled);
+            flashRemaining = 0f;
+            storyFlash.enabled = false;
+        }
 
         private void Activate(RectTransform active)
         {
@@ -174,6 +224,12 @@ namespace MangGameQA.Platformer
 
         private void Update()
         {
+            if (storyFlash != null && storyFlash.enabled)
+            {
+                flashRemaining = Mathf.Max(0f, flashRemaining - Time.unscaledDeltaTime);
+                storyFlash.color = new Color(1f, 1f, 1f, flashRemaining / PhotoFlashSeconds);
+                storyFlash.enabled = flashRemaining > 0f;
+            }
             if (activeText == null || fade.Busy || activeText.maxVisibleCharacters >= characterCount)
                 return;
 
