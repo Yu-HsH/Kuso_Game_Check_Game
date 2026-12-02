@@ -62,9 +62,9 @@ internal sealed class VnProbe : MonoBehaviour
             yield return Resolution(1280, 720);
         }
         var titleLogo = GameObject.Find("VN Title Logo").GetComponent<RawImage>();
-        var titlePortrait = GameObject.Find("VN Title Portrait").GetComponent<RawImage>();
+        var titlePortrait = GameObject.Find("VN Title Portrait").GetComponent<Image>();
         Require(titleLogo.texture.name == "VN_Logo_FirstLove_v16_1000x390" &&
-            titlePortrait.texture.name == "Oriyu_Normal_SamePose_887x887" &&
+            titlePortrait.sprite.name == "Oriyu_Normal_887x887" &&
             titlePortrait.rectTransform.rect.width <= 683f, "The delivered title and portrait are not connected.");
         if (evidence != null)
             yield return Screenshot("title-720.png");
@@ -113,7 +113,7 @@ internal sealed class VnProbe : MonoBehaviour
         yield return Choose("VN Replay", Decline);
         yield return Ending(DeclineNormal, false, null);
         Debug.Log("[TASK-034] PASS bug OFF opposite-choice replay is normal");
-        Debug.Log("[TASK-034] PASS delivery logo, aligned portrait pair, camera, photo flash and two cut-ins");
+        Debug.Log("[Expression FX] PASS six expression states, four portrait motions, and local scene transitions");
 
         if (evidence == null)
             Debug.Log("[TASK-034] PASS Unity Editor Play standalone VN flow");
@@ -173,6 +173,9 @@ internal sealed class VnProbe : MonoBehaviour
             lines[11].text == "응! 저 벤치 뒤로 벚꽃이 딱 보이잖아. 이번엔 꽤 괜찮은 사진이 나올 것 같아!",
             "VN-P02 is not the approved v1.6 revision.");
         int index = 0;
+        var portrait = Portrait();
+        var anchor = (RectTransform)portrait.transform.parent;
+        Vector2 placement = anchor.anchoredPosition;
         foreach (var line in lines)
         {
             ExpectLine(line.text);
@@ -185,7 +188,8 @@ internal sealed class VnProbe : MonoBehaviour
                 "Wrong camera cue at " + line.id);
             Require(photo.enabled == (line.visual == "trash" || line.visual == "blossom"),
                 "Wrong photo cut-in cue at " + line.id);
-            Require(flash.enabled == line.flash && !flash.raycastTarget, "Wrong story photo flash at " + line.id);
+            Require(flash.enabled == (line.flash && CaptureFlashPreference.Strength > 0f) && !flash.raycastTarget,
+                "Wrong story photo flash at " + line.id);
             if (photo.enabled)
             {
                 Require(photo.texture.name.Contains(line.visual == "trash" ? "_Trash_" : "_Blossom_"),
@@ -193,6 +197,32 @@ internal sealed class VnProbe : MonoBehaviour
                 Require(Label("VN Story Photo Label")?.text == "오리유의 사진",
                     "The prop photo is missing its in-game label.");
             }
+
+            string expected = line.id switch
+            {
+                "VN-P01-01" or "VN-P01-05" or "VN-P02-04" or "VN-P03-02" or "VN-P03-08" => "BrightSmile",
+                "VN-P03-05" => "Surprised",
+                "VN-P03-06" => "Awkward",
+                "VN-P04-03" or "VN-P04-05" => "Shy",
+                _ => "Normal"
+            };
+            Require(portrait == Portrait() && portrait.sprite.name == $"Oriyu_{expected}_887x887" &&
+                portrait.enabled == (index >= 2) && anchor.anchoredPosition == placement &&
+                anchor.sizeDelta == new Vector2(767f, 767f) && anchor.localScale == Vector3.one,
+                "Expression changed the original portrait anchor at " + line.id);
+            if (line.id == "VN-P00-03")
+                Require(portrait.color.a < 1f && camera.color.a < 1f, "The staged portrait entrance did not play.");
+            if (line.id is "VN-P03-05" or "VN-P03-08")
+            {
+                var layer = photo.GetComponentInParent<CanvasGroup>();
+                Require(layer.alpha < 1f && !layer.blocksRaycasts, "The local photo transition is missing.");
+            }
+
+            if (line.id is "VN-P01-01" or "VN-P03-05" or "VN-P03-06" or "VN-P04-03")
+                yield return VerifyMotion(line, portrait.rectTransform);
+            else
+                Require(Neutral(portrait.rectTransform), "An ordinary line replayed a portrait motion.");
+
             if (evidence != null && (index == 2 || index == 16 || index == 19))
             {
                 RevealForProof();
@@ -207,15 +237,50 @@ internal sealed class VnProbe : MonoBehaviour
         Debug.Log("[TASK-034] PASS 26 first-visit prologue lines with v1.6 P02 and correct speakers");
     }
 
+    private IEnumerator VerifyMotion(Line line, RectTransform pose)
+    {
+        float limit = Time.unscaledTime + 0.13f;
+        while (Neutral(pose) && Time.unscaledTime < limit)
+            yield return null;
+        Require(!Neutral(pose), "No portrait motion at " + line.id);
+        Require(pose.sizeDelta == new Vector2(767f, 767f) && pose.localScale.x <= 1.034f &&
+            pose.anchoredPosition.sqrMagnitude < 90f, "The portrait moved beyond the approved small reaction.");
+
+        if (evidence != null)
+            yield return Screenshot($"reaction-{line.id}-{Screen.height}.png");
+
+        if (line.id == "VN-P01-01")
+        {
+            RevealForProof();
+            Click("VN Next");
+            Require(Neutral(pose) && Label("VN Line").text == line.text,
+                "Fast reveal or duplicate click changed the line or left its tween running.");
+            yield return null;
+            Require(Neutral(pose), "The completed line restarted its tween.");
+        }
+        if (line.id == "VN-P04-03")
+        {
+            yield return new WaitForSecondsRealtime(0.39f);
+            Require(Neutral(pose), "The tilt did not naturally return to the original pose.");
+        }
+    }
+
     private IEnumerator Ending(string firstLine, bool accepted, string proof)
     {
         ExpectLine(firstLine);
         bool memory = firstLine == AcceptMemory || firstLine == DeclineMemory;
-        Require(TextureName("VN Portrait").StartsWith(memory ? "Oriyu_MemoryBlank" : "Oriyu_Normal",
-                StringComparison.Ordinal),
+        Require(Portrait().sprite.name == (memory ? "Oriyu_MemoryBlank_887x887" :
+                accepted ? "Oriyu_BrightSmile_887x887" : "Oriyu_Normal_887x887"),
             "The reaction portrait does not match the memory event.");
         if (memory)
         {
+            // Observe the untouched memory state before revealing the text. A click could otherwise mask a stray tween.
+            yield return new WaitForSecondsRealtime(0.09f);
+            Require(Neutral(Portrait().rectTransform) &&
+                TextureName("VN Background") == "BG_Campus_Spring_1920x1080" &&
+                !GameObject.Find("VN Story Flash").GetComponent<RawImage>().enabled &&
+                !GameObject.Find("VN Story Photo").GetComponent<RawImage>().enabled,
+                "The memory reaction moved, flashed or replaced the campus.");
             // Reveal the text but leave the reaction onscreen until the next player action.
             var line = Label("VN Line");
             if (line.maxVisibleCharacters < line.textInfo.characterCount)
@@ -224,12 +289,12 @@ internal sealed class VnProbe : MonoBehaviour
             ExpectLine(firstLine);
             if (proof != null && evidence != null)
                 yield return Screenshot(proof + "-memory.png");
-            var portrait = GameObject.Find("VN Portrait").GetComponent<RawImage>();
+            var portrait = Portrait();
             Vector2 position = portrait.rectTransform.anchoredPosition;
             Vector2 size = portrait.rectTransform.sizeDelta;
             yield return Advance("VN Next", "VN Line");
             ExpectLine(accepted ? "그래도 좋아. 이번엔 같이 가자." : "아, 아무것도 아니야. 다음에 보자.");
-            Require(TextureName("VN Portrait").StartsWith("Oriyu_Normal", StringComparison.Ordinal) &&
+            Require(portrait.sprite.name == "Oriyu_Normal_887x887" && Neutral(portrait.rectTransform) &&
                 portrait.rectTransform.anchoredPosition == position && portrait.rectTransform.sizeDelta == size,
                 "The reaction did not return to the normal portrait.");
         }
@@ -245,7 +310,7 @@ internal sealed class VnProbe : MonoBehaviour
         yield return Fade();
         Require(TextureName("VN Background") == (accepted ? "CG_ACCEPT_1920x1080" : "CG_DECLINE_1920x1080"),
             "Ending CG is based on the previous choice.");
-        Require(!GameObject.Find("VN Portrait").GetComponent<RawImage>().enabled, "Portrait covers the ending CG.");
+        Require(!Portrait().enabled, "Portrait covers the ending CG.");
         ExpectLine(accepted ? "오늘 찍은 사진 보내줄게. 쓰레기통 사진도." :
             "그럼 내일 보자! 과제는… 우리 둘 다 무사히 끝내자.");
         if (proof != null && evidence != null)
@@ -320,6 +385,9 @@ internal sealed class VnProbe : MonoBehaviour
 
     private static WaitUntil Fade() => new WaitUntil(() => !ScreenFade.GetOrCreate().Busy);
     private static TMP_Text Label(string name) => GameObject.Find(name)?.GetComponent<TMP_Text>();
+    private static Image Portrait() => GameObject.Find("VN Portrait").GetComponent<Image>();
+    private static bool Neutral(RectTransform pose) => pose.anchoredPosition == Vector2.zero &&
+        pose.localScale == Vector3.one && Quaternion.Angle(pose.localRotation, Quaternion.identity) < 0.01f;
     private static string TextureName(string name) => GameObject.Find(name).GetComponent<RawImage>().texture.name;
     private static void ExpectLine(string text) => Require(Label("VN Line")?.text == text, "Unexpected VN line: " + Label("VN Line")?.text);
 

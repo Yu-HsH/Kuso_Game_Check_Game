@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using MangGameQA.Platformer;
 using UnityEditor;
@@ -30,7 +31,7 @@ internal static class VnBuild
         var view = new SerializedObject(controller.GetComponent<VnView>());
         foreach (string field in new[]
         {
-            "campus", "titleLogo", "normalPortrait", "rememberedPortrait", "pocketCamera", "trashPhoto",
+            "campus", "titleLogo", "pocketCamera", "trashPhoto",
             "blossomPhoto", "photoTag", "photoFlash", "acceptCg", "declineCg",
             "dialoguePaper", "chapterCard", "nameplate", "primaryButton", "secondaryButton", "font"
         })
@@ -38,11 +39,21 @@ internal static class VnBuild
             if (view.FindProperty(field).objectReferenceValue == null)
                 throw new InvalidOperationException("VN asset is missing: " + field);
         }
-        var normal = (Texture2D)view.FindProperty("normalPortrait").objectReferenceValue;
-        var remembered = (Texture2D)view.FindProperty("rememberedPortrait").objectReferenceValue;
-        if (normal == remembered || normal.width != 887 || normal.height != 887 ||
-            remembered.width != normal.width || remembered.height != normal.height)
-            throw new InvalidOperationException("Oriyu's normal and memory portraits must share the 887×887 frame.");
+        var portraits = new HashSet<Sprite>();
+        foreach (string field in new[]
+        {
+            "normalPortrait", "brightSmilePortrait", "surprisedPortrait", "awkwardPortrait", "shyPortrait",
+            "rememberedPortrait"
+        })
+        {
+            var sprite = view.FindProperty(field).objectReferenceValue as Sprite;
+            if (sprite == null || sprite.rect.size != new Vector2(887, 887) ||
+                sprite.texture.filterMode != FilterMode.Bilinear || !portraits.Add(sprite) ||
+                !AssetDatabase.GetAssetPath(sprite).StartsWith("Assets/Art/ComputingClubVn/Expressions/",
+                    StringComparison.Ordinal))
+                throw new InvalidOperationException("Oriyu expression is missing, misaligned, or outside the new set: " + field);
+        }
+        Debug.Log("[Expression FX] Six 887×887 Oriyu sprites verified.");
         Debug.Log("[TASK-034] Standalone VN scene, STORY-040 and delivered art bindings verified.");
     }
 

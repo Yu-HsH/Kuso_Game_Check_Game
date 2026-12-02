@@ -171,6 +171,16 @@ MonoBehaviour:
   accelerationBug: 1
   keepPhotosOnRestart: 1
   interfaceFont: {fileID: 12800000, guid: b314196a08e171448bdb633b49944c34, type: 3}
+  captureArt:
+    whiteFlash: {fileID: 2800000, guid: d5a51b6aed15684ec8c123e30fe57031, type: 3}
+    shutterCorners: {fileID: 2800000, guid: bb86e1aae89e30dc79caf9bf51b32a45, type: 3}
+    sparkleAtlas: {fileID: 2800000, guid: b9a73b75825c510226151557ad2fdbad, type: 3}
+    toast: {fileID: 2800000, guid: 18c20e4ae8720733b18ff5a1b8694bb3, type: 3}
+    sparkleGrid: {x: 3, y: 2}
+  effectsArt:
+    deathStar: {fileID: 21300000, guid: 64e118761d194603fe98fbc95299a948, type: 3}
+    puffAtlas: {fileID: 2800000, guid: 8d31dfee76ee6f947432c1209ecd401c, type: 3}
+    speedLines: {fileID: 21300000, guid: 36fad3fc036f7dde008aa8f886c4bea2, type: 3}
 --- !u!114 &72110004
 MonoBehaviour:
   m_ObjectHideFlags: 0

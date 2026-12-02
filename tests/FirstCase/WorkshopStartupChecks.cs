@@ -40,7 +40,15 @@ public sealed partial class Task017WindowsProbe
         Click("Title Window Size");
         var selected = new WorkshopDisplay().WindowSize;
         yield return new WaitUntil(() => Screen.width == selected.x && Screen.height == selected.y);
+        var flash = GameObject.Find("Title Flash").GetComponentInChildren<TMP_Text>();
+        Require(flash.text.Contains("기본"), "The title does not expose the default flash setting.");
+        Click("Title Flash");
+        Require(flash.text.Contains("약하게") && Mathf.Approximately(CaptureFlashPreference.Strength, 0.30f),
+            "Flash Reduced is not available through settings.");
+        Click("Title Flash");
+        Require(flash.text.Contains("끄기") && CaptureFlashPreference.Strength == 0f, "Flash Off is not available.");
         yield return Screenshot("02-window-settings.png");
+        Click("Title Flash");
         Click("Title Close Settings");
         Debug.Log($"[TASK-022] PASS settings windowed {selected.x}x{selected.y}");
 
@@ -133,7 +141,7 @@ public sealed partial class Task017WindowsProbe
         Require(image?.texture.name == "M1_Opening_NoButton_1920x1080" && button != null &&
             button.spriteState.pressedSprite != null && button.spriteState.disabledSprite != null,
             "The delivered opening art, input or button states are missing.");
-        yield return Screenshot("03-m1-opening-720.png");
+        yield return Screenshot($"03-m1-opening-{Screen.height}.png");
         Click("M1 Game Start");
         Require(ScreenFade.GetOrCreate().Busy && !(bool)GetField(player, "started"), "M1 changed before fade-out.");
         yield return CheckBlackFrame("M1");
@@ -150,12 +158,28 @@ public sealed partial class Task017WindowsProbe
             Require(album.Photos.Count == count && GetField(player, "inspection").ToString() == "Active",
                 "An input during the life-loss card affected the album.");
             if (deaths == 1)
-                yield return Screenshot("04-m1-life-lost.png");
+            {
+                yield return Screenshot($"04-m1-life-lost-{Screen.height}.png");
+                Require(PixelFxVisible("M1 Death Star"), "The first real death did not display a pixel impact.");
+            }
             if (deaths < 3)
             {
                 yield return new WaitUntil(() => run.Phase == RunPhase.Playing);
                 Require(Mathf.Approximately(run.X, M1Course.StartX) && run.SpeedMultiplier == 1 + 2 * deaths,
                     "Respawn changed its spawn point or acceleration.");
+                if (deaths == 1)
+                {
+                    yield return new WaitForSecondsRealtime(0.11f);
+                    yield return Screenshot($"04-m1-respawn-puff-{Screen.height}.png");
+                    Require(PixelFxVisible("M1 Respawn Puff"), "Respawn smoke did not play.");
+                    float x = run.X;
+                    typeof(M1Platformer).GetField("direction", PrivateInstance).SetValue(player, 1);
+                    InvokePlayer(player, "FixedUpdate");
+                    InvokePlayer(player, "LateUpdate");
+                    Require(run.X > x && PixelFxVisible("M1 Foot Dust") && PixelFxVisible("M1 Speed Lines"),
+                        "The accelerated simulation or its visual trail is missing.");
+                    yield return Screenshot($"04-m1-speed-lines-{Screen.height}.png");
+                }
             }
         }
 
@@ -172,7 +196,10 @@ public sealed partial class Task017WindowsProbe
         Require((bool)GetField(player, "started") && run.Attempt == readyAttempt + 2 && run.Lives == 3,
             "R reset replayed preparation or did not restart the run.");
         Debug.Log("[TASK-023] PASS ready gate, 3→2→1→0, x1/x3/x5, death capture lock and direct retry");
+        Debug.Log($"[Capture FX] PASS impact, puff and speed effects followed the unchanged M1 run {Screen.width}x{Screen.height}");
     }
+
+    private static bool PixelFxVisible(string name) => GameObject.Find(name).GetComponent<SpriteRenderer>().enabled;
 
     private IEnumerator CheckBlackFrame(string context)
     {
@@ -235,12 +262,14 @@ public sealed partial class Task017WindowsProbe
         var update = typeof(M1Platformer).GetMethod("FixedUpdate", PrivateInstance);
         var direction = typeof(M1Platformer).GetField("direction", PrivateInstance);
         var jump = typeof(M1Platformer).GetField("jumpQueued", PrivateInstance);
+        var view = (M1StageView)GetField(player, "view");
         float jumpThreshold = 23f - (0.35f + M1Run.BaseSpeed * run.SpeedMultiplier * M1Run.StepSeconds);
         for (int i = 0; i < 850 && run.Phase == RunPhase.Playing; i++)
         {
             direction.SetValue(player, 1);
             jump.SetValue(player, run.Grounded && run.X >= jumpThreshold && run.X < 23f);
             update.Invoke(player, null);
+            view.Follow(run, M1Run.StepSeconds);
         }
         Require(run.Phase is RunPhase.Respawning or RunPhase.GameOver && run.X >= 39f && run.X < 53f,
             "Failed to collide with a real enemy at the expected spot.");

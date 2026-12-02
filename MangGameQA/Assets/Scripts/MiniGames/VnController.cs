@@ -11,6 +11,7 @@ namespace MangGameQA.Platformer
         [Serializable]
         private sealed class Dialogue
         {
+            public string id;
             public string speaker;
             public string text;
             public string visual;
@@ -159,9 +160,12 @@ namespace MangGameQA.Platformer
         private void ShowLine()
         {
             bool frozen = stage == Stage.Reaction && memoryEvent && lineIndex == 0;
+            bool normalAcceptance = stage == Stage.Reaction && !memoryEvent && currentChoice == Choice.Accept &&
+                lineIndex == 0;
             var line = sequence[lineIndex];
             bool heroinePresent = stage != Stage.Ending && (stage != Stage.Prologue || lineIndex >= 2);
-            view.ShowLine(line.speaker, line.text, heroinePresent, frozen, line.visual, line.flash);
+            var cue = VnLineCue.For(line.id, frozen, normalAcceptance);
+            view.ShowLine(line.speaker, line.text, heroinePresent, cue, line.visual, line.flash);
         }
 
         private void Replay()

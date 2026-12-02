@@ -21,6 +21,7 @@ namespace MangGameQA.Story
         private readonly TMP_Text errorText;
         private readonly TMP_Text modeText;
         private readonly TMP_Text sizeText;
+        private readonly TMP_Text flashText;
         private readonly WorkshopDisplay display;
         private readonly WorkshopSave save;
         private readonly Action<WorkshopProgress> begin;
@@ -68,18 +69,23 @@ namespace MangGameQA.Story
 
             settings = FirstCaseView.Layer(menu, "Title Display Settings", 0, 0, ButtonWidth, 412);
             MenuLabel(view, settings, "Display Settings Heading", "화면 설정", 0, 70, 33);
-            modeText = AddButton(view, settings, "Title Display Mode", "", 97, () =>
+            modeText = AddButton(view, settings, "Title Display Mode", "", 78, () =>
             {
                 display.ToggleMode();
                 RefreshSettings();
             }).GetComponentInChildren<TMP_Text>();
-            sizeButton = AddButton(view, settings, "Title Window Size", "", 185, () =>
+            sizeButton = AddButton(view, settings, "Title Window Size", "", 158, () =>
             {
                 display.NextWindowSize();
                 RefreshSettings();
             });
             sizeText = sizeButton.GetComponentInChildren<TMP_Text>();
-            AddButton(view, settings, "Title Close Settings", "뒤로", 323, () => ShowPanel(main));
+            flashText = AddButton(view, settings, "Title Flash", "", 238, () =>
+            {
+                CaptureFlashPreference.Cycle();
+                RefreshSettings();
+            }).GetComponentInChildren<TMP_Text>();
+            AddButton(view, settings, "Title Close Settings", "뒤로", 329, () => ShowPanel(main));
         }
 
         public void Show()
@@ -147,6 +153,7 @@ namespace MangGameQA.Story
             var size = display.Windowed ? display.WindowSize : display.DesktopSize;
             sizeText.text = $"해상도   {size.x} × {size.y}";
             sizeButton.interactable = display.Windowed;
+            flashText.text = $"촬영 플래시   {CaptureFlashPreference.Label}";
         }
 
         private void ShowPanel(RectTransform panel)

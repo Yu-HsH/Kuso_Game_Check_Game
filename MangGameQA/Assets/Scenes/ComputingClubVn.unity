@@ -184,8 +184,12 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   campus: {fileID: 2800000, guid: 06be106f98085368f3d06d2a205e718e, type: 3}
   titleLogo: {fileID: 2800000, guid: 59d71f36cd712dd3745ce64a1f3a7467, type: 3}
-  normalPortrait: {fileID: 2800000, guid: ae50d4d253354e6d87fc2bc0a0108db7, type: 3}
-  rememberedPortrait: {fileID: 2800000, guid: 4d79dc0319e467e1728d97fd965579ee, type: 3}
+  normalPortrait: {fileID: 21300000, guid: eae6f5ddda77a50ee54c2da39d7fde22, type: 3}
+  brightSmilePortrait: {fileID: 21300000, guid: bb69dd02e5f7ecfcb753822cf6fe1dd1, type: 3}
+  surprisedPortrait: {fileID: 21300000, guid: 8d75effdf8668fb466a2cfd85ef60474, type: 3}
+  awkwardPortrait: {fileID: 21300000, guid: 96f8ef6f015a39b247e14bb84bb0decb, type: 3}
+  shyPortrait: {fileID: 21300000, guid: 308bc8e3674d46b1ddeb0dd789c999a6, type: 3}
+  rememberedPortrait: {fileID: 21300000, guid: 0b359c0ea46252d4ef975fe9178c403f, type: 3}
   pocketCamera: {fileID: 2800000, guid: 991f352c258a985187a494bd98e72637, type: 3}
   trashPhoto: {fileID: 2800000, guid: f3ea7c334588c3e2dbd6d5f5f4255416, type: 3}
   blossomPhoto: {fileID: 2800000, guid: 74c66c5df9a5fc5a1851cec3787df353, type: 3}

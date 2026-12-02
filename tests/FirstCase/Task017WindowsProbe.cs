@@ -127,17 +127,18 @@ public sealed partial class Task017WindowsProbe : MonoBehaviour
         var album = (M1EvidenceAlbum)GetField(player, "album");
         Require(run.Lives == 3 && run.SpeedMultiplier == 1 && album.Photos.Count == 0,
             "A new story inspection retained previous state.");
-        if (outcome == "NONE")
+        if (outcome is "NONE" or "WRONG")
             yield return CheckM1LifeTransitions(player, run, album);
         else
         {
-            if (outcome == "WRONG")
-                yield return Screenshot("03-m1-opening-1080.png");
             Click("M1 Game Start");
             yield return FadeComplete();
         }
         Require(GameObject.Find("M1 Game Start") == null && EventSystem.current == null,
             "M1 opening input did not leave after starting the map.");
+
+        if (outcome != "SUCCESS")
+            yield return CheckCaptureFeedback(player, run, album);
 
         if (outcome != "NONE")
         {

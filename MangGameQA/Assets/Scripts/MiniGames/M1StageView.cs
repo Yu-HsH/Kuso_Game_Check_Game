@@ -4,10 +4,20 @@ using UnityEngine;
 namespace MangGameQA.Platformer
 {
     // The view renders the same layout and positions used by M1Run.
-    internal sealed class M1StageView
+    internal sealed class M1StageView : IDisposable
     {
+        [Serializable]
+        internal sealed class EffectsArt
+        {
+            public Sprite deathStar;
+            public Texture2D puffAtlas;
+            public Sprite speedLines;
+        }
+
         private const float CameraHeight = 4.65f;
         private const int TrailSampleCount = 17;
+        private const float ImpactSeconds = 0.23f;
+        private const float PuffSeconds = 0.30f;
         private static readonly string[] PlayerFrames =
         {
             "mushroom_idle_32", "mushroom_run_a_32", "mushroom_run_b_32", "mushroom_jump_32",
@@ -17,6 +27,11 @@ namespace MangGameQA.Platformer
         private readonly Camera camera;
         private readonly SpriteRenderer background;
         private readonly SpriteRenderer player;
+        private readonly SpriteRenderer impact;
+        private readonly SpriteRenderer respawnPuff;
+        private readonly SpriteRenderer footDust;
+        private readonly SpriteRenderer speedLines;
+        private readonly Sprite[] puffFrames;
         private readonly SpriteRenderer[] enemies = new SpriteRenderer[2];
         private readonly SpriteRenderer[] coins = new SpriteRenderer[M1Course.Coins.Length];
         private readonly SpriteRenderer[] ghosts = new SpriteRenderer[5];
@@ -33,7 +48,7 @@ namespace MangGameQA.Platformer
         private bool snapCamera = true;
         private float cameraVelocity;
 
-        public M1StageView(Transform root, M1Run run)
+        public M1StageView(Transform root, M1Run run, EffectsArt art)
         {
             Transform terrain = Layer(root, "Terrain");
             Transform actors = Layer(root, "Actors");
@@ -76,6 +91,13 @@ namespace MangGameQA.Platformer
                 enemies[i] = Make(actors, i == 0 ? "Red hat" : "Green hat", enemySprites[i][0], 5);
 
             player = Make(actors, "Mushroom", playerSprites[0], 7);
+            Transform playEffects = Layer(root, "M1 Gameplay FX");
+            puffFrames = SlicePuff(art.puffAtlas);
+            impact = Make(playEffects, "M1 Death Star", art.deathStar, 8);
+            respawnPuff = Make(playEffects, "M1 Respawn Puff", puffFrames[0], 6);
+            footDust = Make(playEffects, "M1 Foot Dust", puffFrames[0], 6);
+            speedLines = Make(playEffects, "M1 Speed Lines", art.speedLines, 5);
+            ShowEffects(run, float.PositiveInfinity, float.PositiveInfinity);
             for (int i = 0; i < ghosts.Length; i++)
             {
                 ghosts[i] = Make(effects, "Afterimage", playerSprites[0], 4);
@@ -156,6 +178,65 @@ namespace MangGameQA.Platformer
             player.transform.localScale = new Vector3(1.17f / size.x,
                 1.17f * Mathf.Lerp(0.82f, 1f, progress) / size.y, 1f);
             player.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.65f, 1f, progress));
+        }
+
+        public void ShowEffects(M1Run run, float deathAge, float respawnAge)
+        {
+            bool playing = run.Phase == RunPhase.Playing;
+            impact.enabled = !playing && deathAge < ImpactSeconds;
+            if (impact.enabled)
+            {
+                float progress = deathAge / ImpactSeconds;
+                float size = Mathf.Lerp(0.65f, 1.45f, progress);
+                impact.color = new Color(1f, 1f, 1f, 1f - progress);
+                Present(impact, run.X, Mathf.Max(-1.55f, run.Y + 0.9f), size, size);
+            }
+
+            respawnPuff.enabled = playing && respawnAge < PuffSeconds;
+            if (respawnPuff.enabled)
+            {
+                float progress = respawnAge / PuffSeconds;
+                respawnPuff.sprite = puffFrames[Mathf.Min(puffFrames.Length - 1, (int)(progress * puffFrames.Length))];
+                Present(respawnPuff, M1Course.StartX, 0.37f, 1.20f, 1.20f);
+            }
+
+            float speed = run.HorizontalSpeed;
+            speedLines.enabled = playing && Mathf.Abs(speed) > M1Run.BaseSpeed + 0.1f;
+            footDust.enabled = speedLines.enabled && run.Grounded;
+            if (speedLines.enabled)
+            {
+                float side = Mathf.Sign(speed);
+                speedLines.flipX = speed < 0f;
+                speedLines.color = new Color(1f, 1f, 1f, 0.84f);
+                Present(speedLines, run.X - side * 0.87f, run.Y + 0.36f, 1.42f, 0.355f);
+                if (footDust.enabled)
+                {
+                    footDust.sprite = puffFrames[(run.ElapsedTicks / 3) % puffFrames.Length];
+                    footDust.color = new Color(1f, 1f, 1f, 0.65f);
+                    Present(footDust, run.X - side * 0.53f, run.Y + 0.24f, 0.71f, 0.71f);
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var frame in puffFrames)
+                UnityEngine.Object.Destroy(frame);
+        }
+
+        private static Sprite[] SlicePuff(Texture2D atlas)
+        {
+            const int columns = 3;
+            const int rows = 2;
+            int width = atlas.width / columns;
+            int height = atlas.height / rows;
+            var frames = new Sprite[columns * rows];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                var area = new Rect(i % columns * width, (rows - 1 - i / columns) * height, width, height);
+                frames[i] = Sprite.Create(atlas, area, new Vector2(0.5f, 0.5f), 32f, 0, SpriteMeshType.FullRect);
+            }
+            return frames;
         }
 
         private static int Frame(M1Run run, bool moving)

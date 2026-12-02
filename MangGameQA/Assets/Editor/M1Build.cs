@@ -14,9 +14,11 @@ internal static class M1Build
     {
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var platformer = UnityEngine.Object.FindFirstObjectByType<M1Platformer>();
-        if (!scene.IsValid() || platformer == null ||
-            new SerializedObject(platformer).FindProperty("interfaceFont").objectReferenceValue == null)
+        if (!scene.IsValid() || platformer == null)
             throw new InvalidOperationException("M1 scene controller or interface font is missing.");
+        var platformerAssets = new SerializedObject(platformer);
+        if (platformerAssets.FindProperty("interfaceFont").objectReferenceValue == null)
+            throw new InvalidOperationException("M1 interface font is missing.");
 
         var opening = platformer.GetComponent<M1Opening>();
         if (opening == null)
@@ -31,6 +33,23 @@ internal static class M1Build
         int sprites = Resources.LoadAll<Sprite>("M1Art").Length;
         if (sprites != 19)
             throw new InvalidOperationException($"Expected 19 M1 sprites, loaded {sprites}.");
+
+        foreach (string path in new[] { "captureArt.whiteFlash", "captureArt.toast" })
+            if (platformerAssets.FindProperty(path).objectReferenceValue == null)
+                throw new InvalidOperationException("M1 capture art is missing: " + path);
+
+        foreach (string path in new[]
+        {
+            "captureArt.shutterCorners", "captureArt.sparkleAtlas", "effectsArt.deathStar", "effectsArt.puffAtlas",
+            "effectsArt.speedLines"
+        })
+        {
+            var art = platformerAssets.FindProperty(path).objectReferenceValue;
+            var texture = art is Sprite sprite ? sprite.texture : art as Texture2D;
+            if (texture == null || texture.filterMode != FilterMode.Point)
+                throw new InvalidOperationException("M1 pixel FX must use Point filtering: " + path);
+        }
+        Debug.Log("[Capture FX] M1 feedback and Point-filtered gameplay art verified.");
 
         Debug.Log($"[M1] Scene and font verified. Imported {sprites} sprites.");
     }

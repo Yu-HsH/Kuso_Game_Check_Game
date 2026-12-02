@@ -12,12 +12,15 @@ namespace MangGameQA.Platformer
         [SerializeField] private Font interfaceFont;
         [SerializeField, Tooltip("Temporary M1 playtest setting for the pending album restart rule.")]
         private bool keepPhotosOnRestart = true;
+        [SerializeField] private CaptureFeedback.Art captureArt;
+        [SerializeField] private M1StageView.EffectsArt effectsArt;
 
         private readonly M1EvidenceAlbum album = new M1EvidenceAlbum();
         private M1EvidenceAlbum.Moment[] submitted = Array.Empty<M1EvidenceAlbum.Moment>();
         private Inspection inspection;
         private M1Run run;
         private M1StageView view;
+        private CaptureFeedback captureFeedback;
         private M1Hud hud;
         private M1Opening opening;
         private ScreenFade fade;
@@ -39,7 +42,8 @@ namespace MangGameQA.Platformer
         private void Awake()
         {
             run = new M1Run(accelerationBug);
-            view = new M1StageView(transform, run);
+            view = new M1StageView(transform, run, effectsArt);
+            captureFeedback = new CaptureFeedback(captureArt, interfaceFont);
             hud = new M1Hud(interfaceFont);
             fade = ScreenFade.GetOrCreate();
             fade.UseImmediateMode(true);
@@ -77,13 +81,8 @@ namespace MangGameQA.Platformer
 
             direction = Axis();
             jumpQueued |= Input.GetKeyDown(KeyCode.Space);
-            if (Input.GetKeyDown(KeyCode.C) && !capturePending)
-            {
-                if (album.Photos.Count == M1EvidenceAlbum.Capacity)
-                    albumNoticeUntil = Time.unscaledTime + 2f;
-                else
-                    StartCoroutine(Capture());
-            }
+            if (Input.GetKeyDown(KeyCode.C))
+                StartCoroutine(Capture());
         }
 
         private void FixedUpdate()
@@ -114,12 +113,14 @@ namespace MangGameQA.Platformer
                 view.ShowDeath(DeathProgress);
             else
                 view.ShowReappearance(Mathf.Clamp01((Time.unscaledTime - respawnedAt) / ReappearSeconds));
+            view.ShowEffects(run, Time.unscaledTime - deathStartedAt, Time.unscaledTime - respawnedAt);
         }
 
         private void OnDestroy()
         {
             if (fade != null)
                 fade.UseImmediateMode(false);
+            view?.Dispose();
             album.Dispose();
         }
 
@@ -128,6 +129,7 @@ namespace MangGameQA.Platformer
             direction = 0;
             jumpQueued = false;
             deathStartedAt = respawnedAt = float.NegativeInfinity;
+            captureFeedback.Clear();
             if (!keepPhotosOnRestart)
                 album.Dispose();
             run.Restart();
@@ -144,25 +146,28 @@ namespace MangGameQA.Platformer
 
         private IEnumerator Capture()
         {
+            if (capturePending || !CanCapture())
+                yield break;
+
+            // End-of-frame capture sees the already rendered screen. Clear the previous feedback before this frame draws.
+            captureFeedback.Clear();
+            if (album.Photos.Count >= M1EvidenceAlbum.Capacity)
+            {
+                albumNoticeUntil = Time.unscaledTime + 2f;
+                yield break;
+            }
+
             int attempt = run.Attempt;
             capturePending = true;
-            yield return new WaitForEndOfFrame();
             try
             {
-                if (!started || fade.Busy || inspection != Inspection.Active || run.Phase != RunPhase.Playing ||
-                    run.Attempt != attempt)
+                yield return new WaitForEndOfFrame();
+                if (!CanCapture() || run.Attempt != attempt || !TryStoreCapture())
                     yield break;
 
-                Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
-                if (frame == null)
-                    yield break;
-
-                Texture2D thumbnail = MakeThumbnail(frame);
-                if (!album.TryAdd(thumbnail, new M1EvidenceAlbum.Moment(run)))
-                    Destroy(thumbnail);
+                captureFeedback.PlaySaved(album.Photos.Count, M1EvidenceAlbum.Capacity);
 #if UNITY_EDITOR
-                else
-                    Debug.Log($"[M1] Capture saved ({album.Photos.Count}/{M1EvidenceAlbum.Capacity}).");
+                Debug.Log($"[M1] Capture saved ({album.Photos.Count}/{M1EvidenceAlbum.Capacity}).");
 #endif
             }
             finally
@@ -171,31 +176,79 @@ namespace MangGameQA.Platformer
             }
         }
 
+        private bool CanCapture() =>
+            started && !fade.Busy && inspection == Inspection.Active && run.Phase == RunPhase.Playing;
+
+        private bool TryStoreCapture()
+        {
+            Texture2D frame = null;
+            Texture2D thumbnail = null;
+            try
+            {
+                frame = ScreenCapture.CaptureScreenshotAsTexture();
+                if (frame == null)
+                    return false;
+
+                thumbnail = MakeThumbnail(frame);
+                if (thumbnail == frame)
+                    frame = null;
+                if (!album.TryAdd(thumbnail, new M1EvidenceAlbum.Moment(run)))
+                    return false;
+
+                thumbnail = null; // The album owns the image from this point.
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[M1] Could not capture the evidence frame: " + exception.Message);
+                return false;
+            }
+            finally
+            {
+                if (frame != null)
+                    Destroy(frame);
+                if (thumbnail != null)
+                    Destroy(thumbnail);
+            }
+        }
+
         private static Texture2D MakeThumbnail(Texture2D frame)
         {
             const int maxSide = 640;
             float scale = Mathf.Min(1f, (float)maxSide / Mathf.Max(frame.width, frame.height));
-            if (scale == 1f)
+            if (scale == 1f && (frame.isDataSRGB || QualitySettings.activeColorSpace == ColorSpace.Gamma))
                 return frame;
 
             int width = Mathf.Max(1, Mathf.RoundToInt(frame.width * scale));
             int height = Mathf.Max(1, Mathf.RoundToInt(frame.height * scale));
             RenderTexture previous = RenderTexture.active;
-            RenderTexture buffer = RenderTexture.GetTemporary(width, height, 0);
+            bool previousSrgbWrite = GL.sRGBWrite;
+            // A framebuffer readback can already contain display colors in a linear-tagged texture.
+            // Match its sampling and write modes so resizing does not apply another gamma conversion.
+            var readWrite = frame.isDataSRGB ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
+            RenderTexture buffer = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, readWrite);
+            Texture2D image = null;
             try
             {
+                GL.sRGBWrite = buffer.sRGB;
                 Graphics.Blit(frame, buffer);
                 RenderTexture.active = buffer;
-                var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+                image = new Texture2D(width, height, TextureFormat.RGB24, false);
                 image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 image.Apply(false, true);
                 return image;
             }
+            catch
+            {
+                if (image != null)
+                    Destroy(image);
+                throw;
+            }
             finally
             {
                 RenderTexture.active = previous;
+                GL.sRGBWrite = previousSrgbWrite;
                 RenderTexture.ReleaseTemporary(buffer);
-                Destroy(frame);
             }
         }
 
@@ -211,6 +264,8 @@ namespace MangGameQA.Platformer
                 try
                 {
                     DrawScreen();
+                    if (CanCapture())
+                        captureFeedback.Draw();
                 }
                 finally
                 {
@@ -248,6 +303,7 @@ namespace MangGameQA.Platformer
             {
                 case M1Hud.Action.OpenReview when inspection == Inspection.Active:
                     jumpQueued = false;
+                    captureFeedback.Clear();
                     fade.Run(() => inspection = Inspection.Review);
                     break;
                 case M1Hud.Action.Resume when inspection == Inspection.Review:

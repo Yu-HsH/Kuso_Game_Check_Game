@@ -16,8 +16,12 @@ namespace MangGameQA.Platformer
 
         [SerializeField] private Texture2D campus;
         [SerializeField] private Texture2D titleLogo;
-        [SerializeField] private Texture2D normalPortrait;
-        [SerializeField] private Texture2D rememberedPortrait;
+        [SerializeField] private Sprite normalPortrait;
+        [SerializeField] private Sprite brightSmilePortrait;
+        [SerializeField] private Sprite surprisedPortrait;
+        [SerializeField] private Sprite awkwardPortrait;
+        [SerializeField] private Sprite shyPortrait;
+        [SerializeField] private Sprite rememberedPortrait;
         [SerializeField] private Texture2D pocketCamera;
         [SerializeField] private Texture2D trashPhoto;
         [SerializeField] private Texture2D blossomPhoto;
@@ -34,10 +38,13 @@ namespace MangGameQA.Platformer
 
         private ScreenFade fade;
         private RawImage background;
-        private RawImage portrait;
+        private Image portrait;
+        private OriyuPortraitMotion portraitMotion;
         private RawImage cameraProp;
         private RawImage photoCutin;
         private RectTransform photoCaption;
+        private RectTransform photoFrame;
+        private CanvasGroup photoOpacity;
         private RawImage storyFlash;
         private RectTransform title;
         private RectTransform dialogue;
@@ -54,6 +61,8 @@ namespace MangGameQA.Platformer
         private int characterCount;
         private float typingTime;
         private float flashRemaining;
+        private VnLineTransition lineTransition;
+        private float transitionTime;
 
         internal void Initialize(ScreenFade transition, Action start, Action next, Action accept, Action decline,
             Action replay, Action finish)
@@ -89,16 +98,27 @@ namespace MangGameQA.Platformer
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
             stage.anchoredPosition = Vector2.zero;
             background = Picture(stage, "VN Background", campus, 0, 0, 1600, 900);
-            portrait = Picture(stage, "VN Portrait", normalPortrait, 746, 75, 767, 767);
+            var portraitAnchor = FirstCaseView.Layer(stage, "VN Portrait Anchor", 746, 75, 767, 767);
+            portrait = Portrait(portraitAnchor, "VN Portrait", 0, 0, 767);
+            var centered = new Vector2(0.5f, 0.5f);
+            var portraitRect = portrait.rectTransform;
+            portraitRect.anchorMin = portraitRect.anchorMax = portraitRect.pivot = centered;
+            portraitRect.anchoredPosition = Vector2.zero;
+            portraitMotion = new OriyuPortraitMotion(portraitRect);
             cameraProp = Picture(stage, "VN Story Camera", pocketCamera, 1292, 468, 171, 157);
-            photoCutin = Picture(stage, "VN Story Photo", null, 154, 163, 517, 370);
-            photoCaption = FirstCaseView.Layer(stage, "VN Story Photo Caption", 280, 542, 265, 45);
+            photoFrame = FirstCaseView.Layer(stage, "VN Story Photo Frame", 154, 163, 517, 370);
+            photoFrame.pivot = centered;
+            photoFrame.anchoredPosition += new Vector2(258.5f, -185f);
+            photoOpacity = photoFrame.gameObject.AddComponent<CanvasGroup>();
+            photoOpacity.interactable = photoOpacity.blocksRaycasts = false;
+            photoCutin = Picture(photoFrame, "VN Story Photo", null, 0, 0, 517, 370);
+            photoCaption = FirstCaseView.Layer(photoFrame, "VN Story Photo Caption", 126, 379, 265, 45);
             Picture(photoCaption, "VN Story Photo Tag", photoTag, 0, 0, 265, 45);
             Label(photoCaption, "VN Story Photo Label", "오리유의 사진", 8, 0, 249, 45, 24, Ink,
                 TextAlignmentOptions.Center);
 
             title = FirstCaseView.Layer(stage, "VN Title", 0, 0, 1600, 900);
-            Picture(title, "VN Title Portrait", normalPortrait, 871, 171, 683, 683);
+            Portrait(title, "VN Title Portrait", 871, 171, 683);
             Picture(title, "VN Title Logo", titleLogo, 122, 100, 608, 237);
             Button(title, "VN Start", "게임 시작", 251, 405, 350, 82, primaryButton, start);
 
@@ -134,6 +154,7 @@ namespace MangGameQA.Platformer
             background.texture = campus;
             background.enabled = true;
             portrait.enabled = false;
+            CompleteLineEffects();
             SetStoryVisual(null);
             Activate(title);
         }
@@ -146,23 +167,40 @@ namespace MangGameQA.Platformer
 
         internal void ShowChoices()
         {
+            CompleteLineEffects();
             nextText.transform.parent.gameObject.SetActive(false);
             choices.gameObject.SetActive(true);
         }
 
-        internal void ShowLine(string speaker, string text, bool heroinePresent, bool showMemoryPortrait,
+        internal void ShowLine(string speaker, string text, bool heroinePresent, VnLineCue cue,
             string visual, bool flash)
         {
+            CompleteLineEffects();
             Activate(dialogue);
             nextText.transform.parent.gameObject.SetActive(true);
             speakerText.text = speaker;
             portrait.enabled = heroinePresent;
-            portrait.texture = showMemoryPortrait ? rememberedPortrait : normalPortrait;
-            SetStoryVisual(visual);
-            if (flash)
+            portrait.sprite = cue.Expression switch
+            {
+                OriyuExpression.BrightSmile => brightSmilePortrait,
+                OriyuExpression.Surprised => surprisedPortrait,
+                OriyuExpression.Awkward => awkwardPortrait,
+                OriyuExpression.Shy => shyPortrait,
+                OriyuExpression.MemoryBlank => rememberedPortrait,
+                _ => normalPortrait
+            };
+            bool frozen = cue.Expression == OriyuExpression.MemoryBlank;
+            SetStoryVisual(frozen ? null : visual);
+            if (heroinePresent && !frozen)
+            {
+                portraitMotion.Play(cue.Reaction);
+                lineTransition = cue.Transition;
+                ApplyLineTransition(0f);
+            }
+            if (flash && !frozen && CaptureFlashPreference.Strength > 0f)
             {
                 flashRemaining = PhotoFlashSeconds;
-                storyFlash.color = Color.white;
+                storyFlash.color = WithAlpha(CaptureFlashPreference.Strength);
                 storyFlash.enabled = true;
             }
             BeginTyping(lineText, nextText, text);
@@ -170,6 +208,7 @@ namespace MangGameQA.Platformer
 
         internal void ShowEnding(bool accepted)
         {
+            CompleteLineEffects();
             background.texture = accepted ? acceptCg : declineCg;
             portrait.enabled = false;
             SetStoryVisual(null);
@@ -177,6 +216,7 @@ namespace MangGameQA.Platformer
 
         internal void ShowRecap(string text)
         {
+            CompleteLineEffects();
             background.enabled = false;
             portrait.enabled = false;
             Activate(recap);
@@ -196,8 +236,39 @@ namespace MangGameQA.Platformer
             };
             photoCutin.enabled = photoCutin.texture != null;
             photoCaption.gameObject.SetActive(photoCutin.enabled);
+        }
+
+        private void CompleteLineEffects()
+        {
+            portraitMotion.Reset();
+            lineTransition = VnLineTransition.None;
+            transitionTime = 0f;
+            portrait.color = cameraProp.color = Color.white;
+            photoFrame.localScale = Vector3.one;
+            photoOpacity.alpha = 1f;
             flashRemaining = 0f;
             storyFlash.enabled = false;
+        }
+
+        private void ApplyLineTransition(float progress)
+        {
+            float ease = 1f - Mathf.Pow(1f - progress, 3f);
+            switch (lineTransition)
+            {
+                case VnLineTransition.PortraitEntrance:
+                    portrait.color = cameraProp.color = WithAlpha(ease);
+                    break;
+                case VnLineTransition.PhotoPop:
+                    float scale = progress <= 0.55f
+                        ? Mathf.SmoothStep(0.92f, 1.03f, progress / 0.55f)
+                        : Mathf.SmoothStep(1.03f, 1f, Mathf.InverseLerp(0.55f, 1f, progress));
+                    photoFrame.localScale = Vector3.one * scale;
+                    photoOpacity.alpha = ease;
+                    break;
+                case VnLineTransition.PhotoFade:
+                    photoOpacity.alpha = ease;
+                    break;
+            }
         }
 
         private void Activate(RectTransform active)
@@ -224,16 +295,34 @@ namespace MangGameQA.Platformer
 
         private void Update()
         {
-            if (storyFlash != null && storyFlash.enabled)
+            if (fade == null || fade.Busy)
+                return;
+            float delta = Time.unscaledDeltaTime;
+            portraitMotion.Tick(delta);
+            if (lineTransition != VnLineTransition.None)
             {
-                flashRemaining = Mathf.Max(0f, flashRemaining - Time.unscaledDeltaTime);
-                storyFlash.color = new Color(1f, 1f, 1f, flashRemaining / PhotoFlashSeconds);
+                transitionTime += delta;
+                float duration = lineTransition switch
+                {
+                    VnLineTransition.PortraitEntrance => 0.32f,
+                    VnLineTransition.PhotoPop => 0.34f,
+                    _ => 0.35f
+                };
+                float progress = Mathf.Clamp01(transitionTime / duration);
+                ApplyLineTransition(progress);
+                if (progress >= 1f)
+                    lineTransition = VnLineTransition.None;
+            }
+            if (storyFlash.enabled)
+            {
+                flashRemaining = Mathf.Max(0f, flashRemaining - delta);
+                storyFlash.color = WithAlpha(flashRemaining / PhotoFlashSeconds * CaptureFlashPreference.Strength);
                 storyFlash.enabled = flashRemaining > 0f;
             }
-            if (activeText == null || fade.Busy || activeText.maxVisibleCharacters >= characterCount)
+            if (activeText == null || activeText.maxVisibleCharacters >= characterCount)
                 return;
 
-            typingTime += Time.unscaledDeltaTime;
+            typingTime += delta;
             int visible = Mathf.Min(Mathf.FloorToInt(typingTime / SecondsPerCharacter), characterCount);
             if (visible != activeText.maxVisibleCharacters)
                 activeText.maxVisibleCharacters = visible;
@@ -247,8 +336,19 @@ namespace MangGameQA.Platformer
                 return false;
             activeText.maxVisibleCharacters = characterCount;
             activeButton.text = "다음";
+            CompleteLineEffects();
             return true;
         }
+
+        private Image Portrait(Transform parent, string name, float x, float y, float size)
+        {
+            var image = FirstCaseView.Layer(parent, name, x, y, size, size).gameObject.AddComponent<Image>();
+            image.sprite = normalPortrait;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Color WithAlpha(float alpha) => new Color(1f, 1f, 1f, alpha);
 
         private static RawImage Picture(Transform parent, string name, Texture2D texture,
             float x, float y, float w, float h)

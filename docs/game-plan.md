@@ -38,6 +38,8 @@ Unity Hub에서 `MangGameQA`를 Unity `6000.3.22f1`로 연다. `Assets/Scenes/M1
 
 [CAPTURE-001](https://app.notion.com/p/428c23fd59898130a32ee399f13eed76)에 따라 사진은 세션 메모리에 최대 5장 보관하고 1~2장을 제출한다. 사진에 시도 번호, 촬영/부활 틱, 실제 수평 속도, 배율과 위치를 같이 저장한다. 판 재시작 시 앨범 유지는 씬의 `Keep Photos On Restart`에서 바꿀 수 있는 시연용 설정이다. 새 검수는 사진을 정리하고 시작한다.
 
+C 촬영은 이전 촬영 효과를 지운 프레임에서 원본을 읽고, 앨범에 이미지와 메타데이터를 추가한 뒤 셔터 프레임·반짝임·사진 수량을 표시한다. 타이틀 **설정 → 촬영 플래시**에서 기본·약하게·끄기를 선택할 수 있다. 빠르게 연속으로 찍어도 사진은 프레임마다 보관하고, 흰 섬광은 0.5초에 한 번으로 제한한다. 사망의 충격별, 부활의 도트 연기, 달리는 발밑 먼지·속도선은 뷰에서 그린다.
+
 [03 승인 아트 ZIP](https://drive.google.com/file/d/1_7qA24NQ3GJ81QuSKqQagncIyISPBzHH/view)에서 M1 캐릭터·배경·지형·오브젝트에 쓰는 스프라이트 19개를 가져왔다. 32 PPU, Point 필터, 무압축으로 설정했다. 런타임 씬은 지형·오브젝트·배경·잔상을 별도 레이어로 만든다.
 
 ## 검증
@@ -69,3 +71,5 @@ Windows 빌드는 `MangGameQA/Builds/M1/MangGameQA.exe`에 생성된다. GUI에�
 Unity의 **MangGameQA → Play First Love VN**으로 독립 씬을 연다. 시작하면 STORY-040 v1.6의 프롤로그 26화면과 오리유의 재회 대화가 나온다. 수락이나 거절을 고르면 선택별 엔딩 CG, 암전 후 내레이션, **챕터 1 클리어**를 차례로 읽을 수 있다. **검수 마치기**는 독립 VN 타이틀로 돌아간다. 회사 의뢰와 증거 제출 연결은 TASK-028에서 진행한다.
 
 **처음부터 다시**를 누르면 프롤로그와 재회 대화 중간 네 줄을 건너뛰고 오리유의 기존 질문 두 줄로 돌아간다. 직전과 반대 선택을 했을 때만 기억 대사가 나온다. Unity의 `Vn Controller → Memory Bug Enabled`를 끄면 같은 경로도 정상 대사다. Windows 독립 빌드는 `VnBuild.BuildWindows`로 `MangGameQA/Builds/FirstLoveVn/FirstLoveVn.exe`에 생성된다. [TASK-034](https://app.notion.com/p/42ac23fd5989810a88cbed83cc0c9780)
+
+`VnLineEffects.cs`의 연출 매핑은 STORY-040 원문 ID와 기존 분기 상태를 사용한다. 오리유 표정 6장은 같은 기준 위치에 표시한다. 지정 대사에만 단발 모션을 재생하며, 전체 표시나 다음 대사에서는 기준 위치를 복원한다. 기억 대사는 정색 상태에서 입력을 기다린다. 오리유의 소품 플래시는 타이틀의 플래시 설정을 공유한다. 회사 M2 촬영은 TASK-028에서 프레임 렌더 전 `CaptureFeedback.Clear()`, 실제 증거 저장 성공 후 `PlaySaved(count, capacity)`를 연결한다.
